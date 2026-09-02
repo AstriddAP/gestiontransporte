@@ -1,0 +1,37 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('liquidacion_operativas', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('vehiculo_id')->constrained('vehiculos')->onDelete('cascade');
+            $table->string('nombre_periodo'); // Ej: Liquidación 27/09 al 03/10
+            $table->date('fecha_inicio_corte');
+            $table->date('fecha_fin_corte');
+            $table->decimal('total_ingresos_vinaza', 10, 2)->default(0);
+            $table->decimal('total_pago_conductor', 10, 2)->default(0);
+            $table->decimal('total_costo_petroleo', 10, 2)->default(0);
+            $table->decimal('total_gastos_maestranza', 10, 2)->default(0);
+            $table->decimal('utilidad_neta', 10, 2)->default(0);
+            $table->text('notas_recordatorio_rojo')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('liquidacion_operativas');
+    }
+};
