@@ -26,10 +26,15 @@ class VehiculoResource extends Resource
                 Forms\Components\TextInput::make('placa')
                     ->required()
                     ->maxLength(255),
-                Forms\Components\TextInput::make('estado_operativo')
-                    ->required()
-                    ->maxLength(255)
-                    ->default('Activo'),
+                Forms\Components\TextInput::make('modelo')
+                    ->maxLength(255),
+                Forms\Components\Select::make('estado_operativo')
+                    ->options([
+                        'Activo' => 'Activo',
+                        'Inactivo' => 'Inactivo',
+                    ])
+                    ->default('Activo')
+                    ->required(),
             ]);
     }
 
@@ -37,18 +42,10 @@ class VehiculoResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('placa')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('estado_operativo')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                Tables\Columns\TextColumn::make('updated_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('placa')->searchable(),
+                Tables\Columns\TextColumn::make('modelo')->searchable(),
+                Tables\Columns\TextColumn::make('estado_operativo'),
+                Tables\Columns\TextColumn::make('created_at')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 //

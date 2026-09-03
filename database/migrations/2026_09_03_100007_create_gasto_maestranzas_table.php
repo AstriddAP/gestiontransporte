@@ -11,10 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('vehiculos', function (Blueprint $table) {
+        Schema::create('gasto_maestranzas', function (Blueprint $table) {
             $table->id();
-            $table->string('placa')->unique();
-            $table->string('estado_operativo')->default('Activo'); // Activo o Inactivo
+            $table->foreignId('vehiculo_id')->constrained('vehiculos')->onDelete('cascade');
+            $table->date('fecha_gasto');
+            $table->string('categoria'); 
+            $table->text('descripcion_historial');
+            $table->decimal('costo_total_soles', 10, 2);
             $table->timestamps();
         });
     }
@@ -24,6 +27,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('vehiculos');
+        Schema::dropIfExists('gasto_maestranzas');
     }
 };

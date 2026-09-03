@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Filament\Resources\ViajeResource\Pages;
+namespace App\Filament\Resources\CisternaResource\Pages;
 
-use App\Filament\Resources\ViajeResource;
+use App\Filament\Resources\CisternaResource;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
 
-class ListViajes extends ListRecords
+class ListCisternas extends ListRecords
 {
-    protected static string $resource = ViajeResource::class;
+    protected static string $resource = CisternaResource::class;
 
     protected function getHeaderActions(): array
     {

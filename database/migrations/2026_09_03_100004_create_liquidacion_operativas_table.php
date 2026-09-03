@@ -13,11 +13,13 @@ return new class extends Migration
     {
         Schema::create('liquidacion_operativas', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('vehiculo_id')->constrained('vehiculos')->onDelete('cascade');
-            $table->string('nombre_periodo'); // Ej: Liquidación 27/09 al 03/10
+            $table->foreignId('vehiculo_id')->nullable()->constrained('vehiculos')->onDelete('set null');
+            $table->foreignId('conductor_id')->nullable()->constrained('conductores')->onDelete('set null');
+            $table->string('nombre_periodo'); 
             $table->date('fecha_inicio_corte');
             $table->date('fecha_fin_corte');
-            $table->decimal('total_ingresos_vinaza', 10, 2)->default(0);
+            $table->integer('total_viajes')->default(0);
+            $table->decimal('total_ingresos_vinaza_tn', 10, 2)->default(0);
             $table->decimal('total_pago_conductor', 10, 2)->default(0);
             $table->decimal('total_costo_petroleo', 10, 2)->default(0);
             $table->decimal('total_gastos_maestranza', 10, 2)->default(0);

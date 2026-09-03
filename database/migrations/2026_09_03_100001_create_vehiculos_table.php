@@ -11,12 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('abastecimiento_petroleos', function (Blueprint $table) {
+        Schema::create('vehiculos', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('vehiculo_id')->constrained('vehiculos')->onDelete('cascade');
-            $table->dateTime('fecha_hora_abastecimiento');
-            $table->decimal('cantidad_galones', 8, 2);
-            $table->decimal('costo_total_soles', 8, 2);
+            $table->string('placa')->unique();
+            $table->string('modelo')->nullable();
+            $table->string('estado_operativo')->default('Activo');
             $table->timestamps();
         });
     }
@@ -26,6 +25,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('abastecimiento_petroleos');
+        Schema::dropIfExists('vehiculos');
     }
 };

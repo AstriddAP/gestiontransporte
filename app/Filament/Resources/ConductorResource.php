@@ -23,7 +23,22 @@ class ConductorResource extends Resource
     {
         return $form
             ->schema([
-                //
+                Forms\Components\TextInput::make('dni')
+                    ->required()
+                    ->maxLength(8),
+                Forms\Components\TextInput::make('nombres_apellidos')
+                    ->required()
+                    ->maxLength(255),
+                Forms\Components\Select::make('vehiculo_id')
+                    ->relationship('vehiculo', 'placa')
+                    ->label('Vehículo Fijo Asignado'),
+                Forms\Components\Select::make('estado')
+                    ->options([
+                        'Activo' => 'Activo',
+                        'Inactivo' => 'Inactivo',
+                    ])
+                    ->default('Activo')
+                    ->required(),
             ]);
     }
 
@@ -31,7 +46,10 @@ class ConductorResource extends Resource
     {
         return $table
             ->columns([
-                //
+                Tables\Columns\TextColumn::make('dni')->searchable(),
+                Tables\Columns\TextColumn::make('nombres_apellidos')->searchable(),
+                Tables\Columns\TextColumn::make('vehiculo.placa')->label('Unidad Asignada'),
+                Tables\Columns\TextColumn::make('estado'),
             ])
             ->filters([
                 //

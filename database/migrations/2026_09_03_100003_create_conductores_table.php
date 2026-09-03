@@ -13,9 +13,11 @@ return new class extends Migration
     {
         Schema::create('conductores', function (Blueprint $table) {
             $table->id();
-            $table->string('dni')->unique();
+            $table->foreignId('user_id')->nullable()->constrained('users')->onDelete('set null');
+            $table->foreignId('vehiculo_id')->nullable()->constrained('vehiculos')->onDelete('set null');
+            $table->string('dni', 8)->unique();
             $table->string('nombres_apellidos');
-            $table->string('estado')->default('Activo'); // Activo o Inactivo
+            $table->string('estado')->default('Activo');
             $table->timestamps();
         });
     }
