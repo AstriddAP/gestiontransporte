@@ -1,0 +1,207 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Models\PrecioCartavio;
+use App\Models\PrecioPetroleo;
+use Filament\Actions\Action;
+use Filament\Forms;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Illuminate\Support\Facades\Hash;
+
+class Configuracion extends Page
+{
+    protected static ?string $navigationIcon = 'heroicon-o-cog-6-tooth';
+
+    protected static ?string $navigationLabel = 'Configuración';
+
+    protected static ?string $title = 'Configuración';
+
+    protected static ?string $slug = 'configuracion';
+
+    protected static string $view = 'filament.pages.configuracion';
+
+    public static function canAccess(): bool
+    {
+        return auth()->check();
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
+    public function getIsAdminProperty(): bool
+    {
+        return auth()->user()?->conductor === null;
+    }
+
+    public function changePasswordAction(): Action
+    {
+        return Action::make('changePassword')
+            ->label('Cambiar Contraseña')
+            ->icon('heroicon-m-key')
+            ->button()
+            ->color('warning')
+            ->modalHeading('Actualizar Contraseña')
+            ->modalDescription('Ingresa tu contraseña actual y define tu nueva clave de acceso.')
+            ->modalSubmitActionLabel('Guardar Contraseña')
+            ->modalWidth('md')
+            ->form([
+                Forms\Components\TextInput::make('current_password')
+                    ->label('Contraseña Actual')
+                    ->password()
+                    ->required()
+                    ->currentPassword(),
+                Forms\Components\TextInput::make('new_password')
+                    ->label('Nueva Contraseña')
+                    ->password()
+                    ->required()
+                    ->minLength(6)
+                    ->same('new_password_confirmation'),
+                Forms\Components\TextInput::make('new_password_confirmation')
+                    ->label('Confirmar Nueva Contraseña')
+                    ->password()
+                    ->required(),
+            ])
+            ->action(function (array $data) {
+                auth()->user()->update([
+                    'password' => Hash::make($data['new_password']),
+                ]);
+
+                Notification::make()
+                    ->title('Contraseña actualizada exitosamente')
+                    ->success()
+                    ->send();
+            });
+    }
+
+    public function editPrecioCartavioAction(): Action
+    {
+        return Action::make('editPrecioCartavio')
+            ->label('Editar Precio Cartavio')
+            ->icon('heroicon-m-pencil-square')
+            ->button()
+            ->color('warning')
+            ->modalHeading('Configurar Precio Cartavio (Vinaza)')
+            ->modalDescription('Registra la tarifa por Tonelada para el cálculo de liquidaciones.')
+            ->modalSubmitActionLabel('Guardar Precio')
+            ->modalWidth('md')
+            ->fillForm(function () {
+                $ultimo = PrecioCartavio::whereNull('fecha_fin_vigencia')
+                    ->latest('fecha_inicio_vigencia')
+                    ->first();
+
+                return [
+                    'precio_por_tonelada' => $ultimo ? $ultimo->precio_por_tonelada : 6.04,
+                    'fecha_inicio_vigencia' => now()->format('Y-m-d'),
+                ];
+            })
+            ->form([
+                Forms\Components\TextInput::make('precio_por_tonelada')
+                    ->label('Precio por Tonelada (S/)')
+                    ->numeric()
+                    ->prefix('S/')
+                    ->required(),
+                Forms\Components\DatePicker::make('fecha_inicio_vigencia')
+                    ->label('Fecha Inicio de Vigencia')
+                    ->default(now())
+                    ->required(),
+            ])
+            ->action(function (array $data) {
+                $ultimo = PrecioCartavio::whereNull('fecha_fin_vigencia')
+                    ->latest('fecha_inicio_vigencia')
+                    ->first();
+
+                if ($ultimo) {
+                    $ultimo->update([
+                        'fecha_fin_vigencia' => now()->subDay()->format('Y-m-d'),
+                    ]);
+                }
+
+                PrecioCartavio::create([
+                    'precio_por_tonelada' => $data['precio_por_tonelada'],
+                    'fecha_inicio_vigencia' => $data['fecha_inicio_vigencia'],
+                    'fecha_fin_vigencia' => null,
+                ]);
+
+                Notification::make()
+                    ->title('Precio Cartavio Guardado')
+                    ->body("Tarifa actualizada a S/ " . number_format($data['precio_por_tonelada'], 2) . " / TN")
+                    ->success()
+                    ->send();
+            });
+    }
+
+    public function editPrecioPetroleoAction(): Action
+    {
+        return Action::make('editPrecioPetroleo')
+            ->label('Editar Precio Petróleo')
+            ->icon('heroicon-m-pencil-square')
+            ->button()
+            ->color('warning')
+            ->modalHeading('Configurar Precio Petróleo (Combustible)')
+            ->modalDescription('Registra el precio por Galón de Petróleo de referencia.')
+            ->modalSubmitActionLabel('Guardar Precio')
+            ->modalWidth('md')
+            ->fillForm(function () {
+                $ultimo = PrecioPetroleo::whereNull('fecha_fin_vigencia')
+                    ->latest('fecha_inicio_vigencia')
+                    ->first();
+
+                return [
+                    'precio_por_galon' => $ultimo ? $ultimo->precio_por_galon : 15.50,
+                    'fecha_inicio_vigencia' => now()->format('Y-m-d'),
+                ];
+            })
+            ->form([
+                Forms\Components\TextInput::make('precio_por_galon')
+                    ->label('Precio por Galón (S/)')
+                    ->numeric()
+                    ->prefix('S/')
+                    ->required(),
+                Forms\Components\DatePicker::make('fecha_inicio_vigencia')
+                    ->label('Fecha Inicio de Vigencia')
+                    ->default(now())
+                    ->required(),
+            ])
+            ->action(function (array $data) {
+                $ultimo = PrecioPetroleo::whereNull('fecha_fin_vigencia')
+                    ->latest('fecha_inicio_vigencia')
+                    ->first();
+
+                if ($ultimo) {
+                    $ultimo->update([
+                        'fecha_fin_vigencia' => now()->subDay()->format('Y-m-d'),
+                    ]);
+                }
+
+                PrecioPetroleo::create([
+                    'precio_por_galon' => $data['precio_por_galon'],
+                    'fecha_inicio_vigencia' => $data['fecha_inicio_vigencia'],
+                    'fecha_fin_vigencia' => null,
+                ]);
+
+                Notification::make()
+                    ->title('Precio Petróleo Guardado')
+                    ->body("Tarifa actualizada a S/ " . number_format($data['precio_por_galon'], 2) . " / Galón")
+                    ->success()
+                    ->send();
+            });
+    }
+
+    public function getUltimoCartavioProperty(): ?PrecioCartavio
+    {
+        return PrecioCartavio::whereNull('fecha_fin_vigencia')
+            ->latest('fecha_inicio_vigencia')
+            ->first();
+    }
+
+    public function getUltimoPetroleoProperty(): ?PrecioPetroleo
+    {
+        return PrecioPetroleo::whereNull('fecha_fin_vigencia')
+            ->latest('fecha_inicio_vigencia')
+            ->first();
+    }
+}

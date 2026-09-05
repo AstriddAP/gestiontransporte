@@ -9,4 +9,9 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateCisterna extends CreateRecord
 {
     protected static string $resource = CisternaResource::class;
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }

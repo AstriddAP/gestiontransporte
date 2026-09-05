@@ -13,12 +13,9 @@ return new class extends Migration
     {
         Schema::create('abastecimiento_petroleos', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('vehiculo_id')->constrained('vehiculos')->onDelete('cascade');
             $table->foreignId('conductor_id')->nullable()->constrained('conductores')->onDelete('set null');
             $table->dateTime('fecha_hora_abastecimiento');
             $table->decimal('cantidad_galones', 8, 2);
-            $table->decimal('precio_por_galon', 8, 2);
-            $table->decimal('costo_total_soles', 10, 2);
             $table->timestamps();
         });
     }

@@ -17,7 +17,18 @@ class VehiculoResource extends Resource
 {
     protected static ?string $model = Vehiculo::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-truck';
+
+    protected static ?string $navigationLabel = 'Vehículos';
+
+    protected static ?string $modelLabel = 'Vehículo';
+
+    protected static ?string $pluralModelLabel = 'Vehículos';
+
+    public static function canViewAny(): bool
+    {
+        return auth()->user()->conductor === null;
+    }
 
     public static function form(Form $form): Form
     {

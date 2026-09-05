@@ -17,7 +17,18 @@ class ConductorResource extends Resource
 {
     protected static ?string $model = Conductor::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-user-group';
+
+    protected static ?string $navigationLabel = 'Conductores';
+
+    protected static ?string $modelLabel = 'Conductor';
+
+    protected static ?string $pluralModelLabel = 'Conductores';
+
+    public static function canViewAny(): bool
+    {
+        return auth()->user()->conductor === null;
+    }
 
     public static function form(Form $form): Form
     {
@@ -29,6 +40,27 @@ class ConductorResource extends Resource
                 Forms\Components\TextInput::make('nombres_apellidos')
                     ->required()
                     ->maxLength(255),
+                Forms\Components\Select::make('user_id')
+                    ->relationship('user', 'name')
+                    ->label('Cuenta de Acceso (Usuario)')
+                    ->searchable()
+                    ->preload()
+                    ->createOptionForm([
+                        Forms\Components\TextInput::make('name')
+                            ->label('Nombre de usuario')
+                            ->required(),
+                        Forms\Components\TextInput::make('email')
+                            ->label('Correo Electrónico')
+                            ->email()
+                            ->required()
+                            ->unique('users', 'email'),
+                        Forms\Components\TextInput::make('password')
+                            ->label('Contraseña')
+                            ->password()
+                            ->dehydrateStateUsing(fn ($state) => \Illuminate\Support\Facades\Hash::make($state))
+                            ->required(),
+                    ])
+                    ->required(),
                 Forms\Components\Select::make('vehiculo_id')
                     ->relationship('vehiculo', 'placa')
                     ->label('Vehículo Fijo Asignado'),

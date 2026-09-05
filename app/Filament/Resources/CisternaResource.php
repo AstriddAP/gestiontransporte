@@ -17,7 +17,18 @@ class CisternaResource extends Resource
 {
     protected static ?string $model = Cisterna::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-archive-box';
+
+    protected static ?string $navigationLabel = 'Cisternas';
+
+    protected static ?string $modelLabel = 'Cisterna';
+
+    protected static ?string $pluralModelLabel = 'Cisternas';
+
+    public static function canViewAny(): bool
+    {
+        return auth()->user()->conductor === null;
+    }
 
     public static function form(Form $form): Form
     {

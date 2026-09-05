@@ -16,7 +16,6 @@ return new class extends Migration
             $table->foreignId('conductor_id')->constrained('conductores')->onDelete('cascade');
             $table->foreignId('liquidacion_id')->nullable()->constrained('liquidacion_operativas')->onDelete('set null');
             
-            $table->string('nro_ticket')->nullable();
             $table->dateTime('fecha_hora_ingreso')->nullable();
             $table->string('tipo_ingreso')->default('CISTERNA - VACIA');
             $table->decimal('peso_ingreso_kg', 10, 3)->nullable(); 
@@ -26,18 +25,18 @@ return new class extends Migration
             $table->decimal('peso_salida_kg', 10, 3)->nullable(); 
             
             $table->decimal('peso_neto_kg', 10, 3)->nullable(); 
+            $table->decimal('costo_combustible_asignado', 10, 2)->default(0);
             $table->string('campo_destino')->nullable();
             
             $table->string('foto_ticket_path')->nullable();
-            $table->string('estado_ia')->default('Pendiente'); 
-            $table->text('observaciones')->nullable();
-            
             $table->timestamps();
         });
     }
 
+
     /**
      * Reverse the migrations.
+     * 
      */
     public function down(): void
     {

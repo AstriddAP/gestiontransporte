@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Filament\Resources;
+
+use App\Filament\Resources\AbastecimientoPetroleoResource\Pages;
+use App\Filament\Resources\AbastecimientoPetroleoResource\RelationManagers;
+use App\Models\AbastecimientoPetroleo;
+use Filament\Forms;
+use Filament\Forms\Form;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
+
+class AbastecimientoPetroleoResource extends Resource
+{
+    protected static ?string $model = AbastecimientoPetroleo::class;
+
+    protected static ?string $navigationIcon = 'heroicon-o-funnel';
+
+    protected static ?string $navigationLabel = 'Abastecimiento Petróleo';
+
+    protected static ?string $modelLabel = 'Abastecimiento de Petróleo';
+
+    protected static ?string $pluralModelLabel = 'Abastecimientos de Petróleo';
+
+    protected static ?int $navigationSort = 2;
+
+    public static function canViewAny(): bool
+    {
+        return auth()->check();
+    }
+
+    public static function form(Form $form): Form
+    {
+        $isConductor = auth()->user()?->conductor !== null;
+
+        return $form
+            ->schema([
+                Forms\Components\Section::make('Registro de Tanqueo de Petróleo')->schema([
+                    $isConductor
+                        ? Forms\Components\Hidden::make('conductor_id')
+                            ->default(fn () => auth()->user()->conductor->id)
+                            ->required()
+                        : Forms\Components\Select::make('conductor_id')
+                            ->relationship('conductor', 'nombres_apellidos')
+                            ->label('Conductor')
+                            ->required()
+                            ->searchable(),
+
+                    Forms\Components\DateTimePicker::make('fecha_hora_abastecimiento')
+                        ->label('Fecha y Hora de Abastecimiento')
+                        ->default(now())
+                        ->required(),
+
+                    Forms\Components\TextInput::make('cantidad_galones')
+                        ->label('Cantidad de Galones')
+                        ->numeric()
+                        ->suffix('Galones')
+                        ->required(),
+                ])->columns(2),
+            ]);
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+
+        if (auth()->user()?->conductor) {
+            $query->where('conductor_id', auth()->user()->conductor->id);
+        }
+
+        return $query;
+    }
+
+    public static function table(Table $table): Table
+    {
+        $isConductor = auth()->user()?->conductor !== null;
+
+        return $table
+            ->columns([
+                Tables\Columns\TextColumn::make('fecha_hora_abastecimiento')
+                    ->label('Fecha y Hora')
+                    ->dateTime('d/m/Y H:i')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('conductor.nombres_apellidos')
+                    ->label('Conductor')
+                    ->searchable()
+                    ->hidden($isConductor),
+                Tables\Columns\TextColumn::make('cantidad_galones')
+                    ->label('Galones')
+                    ->suffix(' Gal')
+                    ->sortable(),
+            ])
+            ->actions([Tables\Actions\EditAction::make()])
+            ->bulkActions([Tables\Actions\DeleteBulkAction::make()]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            //
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListAbastecimientoPetroleos::route('/'),
+            'create' => Pages\CreateAbastecimientoPetroleo::route('/create'),
+            'edit' => Pages\EditAbastecimientoPetroleo::route('/{record}/edit'),
+        ];
+    }
+}
