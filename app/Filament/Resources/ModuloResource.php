@@ -73,7 +73,9 @@ class ModuloResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('id')->sortable(),
+                Tables\Columns\TextColumn::make('rowIndex')
+                    ->label('#')
+                    ->rowIndex(),
                 Tables\Columns\TextColumn::make('nombre')->label('Módulo')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('slug')->label('Slug')->badge()->color('gray'),
                 Tables\Columns\TextColumn::make('users_count')

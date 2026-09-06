@@ -82,6 +82,9 @@ class VehiculoResource extends Resource
     {
         return $table
             ->columns([
+                Tables\Columns\TextColumn::make('rowIndex')
+                    ->label('#')
+                    ->rowIndex(),
                 Tables\Columns\TextColumn::make('empresa.prefijo_codigo')
                     ->label('Empresa')
                     ->badge()

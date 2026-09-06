@@ -66,7 +66,9 @@ class EmpresaResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('id')->sortable(),
+                Tables\Columns\TextColumn::make('rowIndex')
+                    ->label('#')
+                    ->rowIndex(),
                 Tables\Columns\TextColumn::make('ruc')->label('RUC')->searchable(),
                 Tables\Columns\TextColumn::make('razon_social')->label('Razón Social')->searchable(),
                 Tables\Columns\TextColumn::make('prefijo_codigo')->label('Prefijo')->badge()->color('primary'),

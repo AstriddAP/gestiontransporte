@@ -84,6 +84,9 @@ class AbastecimientoPetroleoResource extends Resource
 
         return $table
             ->columns([
+                Tables\Columns\TextColumn::make('rowIndex')
+                    ->label('#')
+                    ->rowIndex(),
                 Tables\Columns\TextColumn::make('fecha_hora_abastecimiento')
                     ->label('Fecha y Hora')
                     ->dateTime('d/m/Y H:i')

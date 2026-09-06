@@ -279,6 +279,9 @@ class LiquidacionOperativaResource extends Resource
     {
         return $table
             ->columns([
+                Tables\Columns\TextColumn::make('rowIndex')
+                    ->label('#')
+                    ->rowIndex(),
                 Tables\Columns\TextColumn::make('correlativo')
                     ->label('Correlativo')
                     ->badge()

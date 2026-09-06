@@ -62,6 +62,9 @@ class PrecioPetroleoResource extends Resource
     {
         return $table
             ->columns([
+                Tables\Columns\TextColumn::make('rowIndex')
+                    ->label('#')
+                    ->rowIndex(),
                 Tables\Columns\TextColumn::make('precio_por_galon')
                     ->label('Precio / Galón')
                     ->money('PEN')

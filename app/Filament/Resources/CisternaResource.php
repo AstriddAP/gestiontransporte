@@ -56,6 +56,9 @@ class CisternaResource extends Resource
     {
         return $table
             ->columns([
+                Tables\Columns\TextColumn::make('rowIndex')
+                    ->label('#')
+                    ->rowIndex(),
                 Tables\Columns\TextColumn::make('vehiculo.placa')->label('Tracto')->searchable(),
                 Tables\Columns\TextColumn::make('placa')->label('Cisterna')->searchable(),
                 Tables\Columns\TextColumn::make('estado_operativo'),

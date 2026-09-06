@@ -67,6 +67,9 @@ class GastoMaestranzaResource extends Resource
     {
         return $table
             ->columns([
+                Tables\Columns\TextColumn::make('rowIndex')
+                    ->label('#')
+                    ->rowIndex(),
                 Tables\Columns\TextColumn::make('fecha_gasto')->date('d/m/Y')->sortable(),
                 Tables\Columns\TextColumn::make('vehiculo.placa')->label('Vehículo'),
                 Tables\Columns\TextColumn::make('categoria')->colors(['primary']),

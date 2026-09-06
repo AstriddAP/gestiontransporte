@@ -134,6 +134,9 @@ class ViajeResource extends Resource
         return $table
             ->poll('10s')
             ->columns([
+                Tables\Columns\TextColumn::make('rowIndex')
+                    ->label('#')
+                    ->rowIndex(),
                 Tables\Columns\TextColumn::make('empresa.prefijo_codigo')
                     ->label('Empresa')
                     ->badge()
