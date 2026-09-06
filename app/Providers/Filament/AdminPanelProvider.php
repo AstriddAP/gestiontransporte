@@ -26,12 +26,13 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('')
-            ->brandName('Gestión Transporte')
+            ->favicon(asset('images/logo_blanco.webp'))
+            ->brandLogo(fn() => view('filament.brand'))
             ->login(\App\Filament\Pages\Auth\CustomLogin::class)
             ->userMenuItems([
                 'profile' => \Filament\Navigation\MenuItem::make()
                     ->label('Mi Perfil')
-                    ->url(fn (): string => \App\Filament\Pages\Perfil::getUrl())
+                    ->url(fn(): string => \App\Filament\Pages\Perfil::getUrl())
                     ->icon('heroicon-o-user-circle'),
             ])
             ->colors([
