@@ -12,13 +12,13 @@ use Illuminate\Support\Facades\Hash;
 
 class Configuracion extends Page
 {
-    protected static ?string $navigationIcon = 'heroicon-o-cog-6-tooth';
+    protected static ?string $navigationIcon = 'heroicon-o-user-circle';
 
-    protected static ?string $navigationLabel = 'Configuración';
+    protected static ?string $navigationLabel = 'Mi Perfil';
 
-    protected static ?string $title = 'Configuración';
+    protected static ?string $title = 'Mi Perfil';
 
-    protected static ?string $slug = 'configuracion';
+    protected static ?string $slug = 'perfil';
 
     protected static string $view = 'filament.pages.configuracion';
 
@@ -34,7 +34,7 @@ class Configuracion extends Page
 
     public function getIsAdminProperty(): bool
     {
-        return !(auth()->user()?->esConductor() ?? false);
+        return ! (auth()->user()?->esConductor() ?? false);
     }
 
     public function changePasswordAction(): Action

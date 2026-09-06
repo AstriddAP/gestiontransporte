@@ -62,8 +62,8 @@ class UserResource extends Resource
                     Forms\Components\TextInput::make('password')
                         ->label('Contraseña')
                         ->password()
-                        ->dehydrated(fn($state) => filled($state))
-                        ->required(fn(string $context): bool => $context === 'create')
+                        ->dehydrated(fn ($state) => filled($state))
+                        ->required(fn (string $context): bool => $context === 'create')
                         ->helperText('Al cambiarla, se actualizará la clave de acceso y la clave visible para auditoría.'),
                     Forms\Components\Select::make('estado')
                         ->label('Estado')
@@ -98,15 +98,15 @@ class UserResource extends Resource
                 Tables\Columns\TextColumn::make('id')->sortable(),
                 Tables\Columns\TextColumn::make('name')->label('Usuario')->searchable(),
                 Tables\Columns\TextColumn::make('empresa.razon_social')->label('Empresa')->searchable()->limit(30),
-                Tables\Columns\TextColumn::make('rol.nombre')->label('Rol'),
+                Tables\Columns\BadgeColumn::make('rol.nombre')->label('Rol')->color('info'),
                 Tables\Columns\TextColumn::make('password_visible')
                     ->label('Clave Visible (Admin)')
                     ->copyable()
                     ->badge()
                     ->color('warning'),
-                Tables\Columns\TextColumn::make('estado')
+                Tables\Columns\BadgeColumn::make('estado')
                     ->label('Estado')
-                    ->formatStateUsing(fn(string $state): string => match ($state) {
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
                         'A' => 'Activo',
                         'I' => 'Inactivo',
                         default => $state,

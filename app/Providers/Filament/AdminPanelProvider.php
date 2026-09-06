@@ -29,9 +29,9 @@ class AdminPanelProvider extends PanelProvider
             ->login(\App\Filament\Pages\Auth\CustomLogin::class)
             ->userMenuItems([
                 'profile' => \Filament\Navigation\MenuItem::make()
-                    ->label('Configuración')
+                    ->label('Mi Perfil')
                     ->url(fn (): string => \App\Filament\Pages\Configuracion::getUrl())
-                    ->icon('heroicon-o-cog-6-tooth'),
+                    ->icon('heroicon-o-user-circle'),
             ])
             ->colors([
                 'primary' => Color::Amber,

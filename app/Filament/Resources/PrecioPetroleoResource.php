@@ -23,16 +23,15 @@ class PrecioPetroleoResource extends Resource
 
     protected static ?string $modelLabel = 'Precio Petróleo';
 
-    protected static ?string $pluralModelLabel = 'Precio Petróleo';
+    protected static ?string $navigationGroup = 'Configuración';
 
-    public static function shouldRegisterNavigation(): bool
-    {
-        return false;
-    }
+    protected static ?int $navigationSort = 2;
 
     public static function canViewAny(): bool
     {
-        return !(auth()->user()?->esConductor() ?? false);
+        $user = auth()->user();
+        if (!$user || $user->esConductor()) return false;
+        return $user->esSistemas() || $user->tieneModulo('tarifas');
     }
 
     public static function form(Form $form): Form

@@ -35,7 +35,7 @@ class EmpresaResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Section::make()->schema([
+                Forms\Components\Card::make()->schema([
                     Forms\Components\TextInput::make('ruc')
                         ->label('RUC')
                         ->required()
@@ -70,9 +70,9 @@ class EmpresaResource extends Resource
                 Tables\Columns\TextColumn::make('ruc')->label('RUC')->searchable(),
                 Tables\Columns\TextColumn::make('razon_social')->label('Razón Social')->searchable(),
                 Tables\Columns\TextColumn::make('prefijo_codigo')->label('Prefijo')->badge()->color('primary'),
-                Tables\Columns\TextColumn::make('estado')
+                Tables\Columns\BadgeColumn::make('estado')
                     ->label('Estado')
-                    ->formatStateUsing(fn(string $state): string => match ($state) {
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
                         'A' => 'Activo',
                         'I' => 'Inactivo',
                         default => $state,

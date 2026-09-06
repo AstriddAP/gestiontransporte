@@ -295,7 +295,7 @@ class LiquidacionOperativaResource extends Resource
                 Tables\Columns\TextColumn::make('total_toneladas')->label('Total Toneladas')->suffix(' TN')->numeric(decimalPlaces: 2),
                 Tables\Columns\TextColumn::make('total_ingreso_final')->money('PEN')->label('Ingreso Final (+6%)'),
                 Tables\Columns\TextColumn::make('utilidad_neta')->money('PEN')->label('Saldo / Utilidad Neta')->sortable(),
-                Tables\Columns\TextColumn::make('estado')
+                Tables\Columns\BadgeColumn::make('estado')
                     ->label('Estado')
                     ->formatStateUsing(fn(string $state): string => match ($state) {
                         'B' => 'Borrador (Abierta)',

@@ -26,6 +26,7 @@ class ViajeResource extends Resource
 
     public static function canViewAny(): bool
     {
+        /** @var User|null $user */
         $user = auth()->user();
         if (!$user) return false;
         if ($user->esConductor()) return false;
@@ -37,6 +38,7 @@ class ViajeResource extends Resource
         $query = parent::getEloquentQuery()
             ->with(['empresa', 'conductor', 'liquidacion']);
 
+        /** @var User|null $user */
         $user = auth()->user();
         if ($user && !$user->esSistemas()) {
             $query->where('empresa_id', $user->empresa_id);
@@ -47,6 +49,7 @@ class ViajeResource extends Resource
 
     public static function form(Form $form): Form
     {
+        /** @var User|null $user */
         $user = auth()->user();
 
         return $form
