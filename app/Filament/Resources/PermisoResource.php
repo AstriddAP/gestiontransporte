@@ -35,7 +35,7 @@ class PermisoResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Card::make()->schema([
+                Forms\Components\Section::make()->schema([
                     Forms\Components\TextInput::make('nombre')
                         ->label('Nombre del Permiso')
                         ->placeholder('Ej. Eliminar Liquidacion, Crear Viaje...')
@@ -81,13 +81,13 @@ class PermisoResource extends Resource
                     ->counts('users')
                     ->badge()
                     ->color('info'),
-                Tables\Columns\BadgeColumn::make('estado')
+                Tables\Columns\TextColumn::make('estado')
                     ->label('Estado')
                     ->colors([
                         'success' => 'A',
                         'danger' => 'I',
                     ])
-                    ->formatStateUsing(fn ($state) => $state === 'A' ? 'Activo' : 'Inactivo'),
+                    ->formatStateUsing(fn($state) => $state === 'A' ? 'Activo' : 'Inactivo'),
             ])
             ->filters([
                 //

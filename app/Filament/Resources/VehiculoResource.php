@@ -90,7 +90,7 @@ class VehiculoResource extends Resource
                 Tables\Columns\TextColumn::make('placa')->label('Placa')->searchable(),
                 Tables\Columns\TextColumn::make('marca')->label('Marca')->searchable(),
                 Tables\Columns\TextColumn::make('modelo')->label('Modelo')->searchable(),
-                Tables\Columns\BadgeColumn::make('estado')
+                Tables\Columns\TextColumn::make('estado')
                     ->label('Estado')
                     ->formatStateUsing(fn(string $state): string => match ($state) {
                         'A' => 'Activo',

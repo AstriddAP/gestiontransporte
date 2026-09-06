@@ -69,7 +69,7 @@ class GastoMaestranzaResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('fecha_gasto')->date('d/m/Y')->sortable(),
                 Tables\Columns\TextColumn::make('vehiculo.placa')->label('Vehículo'),
-                Tables\Columns\BadgeColumn::make('categoria')->colors(['primary']),
+                Tables\Columns\TextColumn::make('categoria')->colors(['primary']),
                 Tables\Columns\TextColumn::make('costo_total_soles')->money('PEN')->label('Costo'),
             ])
             ->actions([Tables\Actions\EditAction::make()])

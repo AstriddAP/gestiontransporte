@@ -103,7 +103,7 @@ class ConductorResource extends Resource
                 Tables\Columns\TextColumn::make('apellidos')->label('Apellidos')->searchable(),
                 Tables\Columns\TextColumn::make('telefono')->label('Teléfono'),
                 Tables\Columns\TextColumn::make('numero_licencia')->label('Licencia'),
-                Tables\Columns\BadgeColumn::make('estado')
+                Tables\Columns\TextColumn::make('estado')
                     ->label('Estado')
                     ->formatStateUsing(fn(string $state): string => match ($state) {
                         'A' => 'Activo',
