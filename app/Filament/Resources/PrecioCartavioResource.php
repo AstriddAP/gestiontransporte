@@ -32,6 +32,16 @@ class PrecioCartavioResource extends Resource
         return auth()->user()?->esSistemas() ?? false;
     }
 
+    public static function canEdit($record): bool
+    {
+        return false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        return false;
+    }
+
     public static function form(Form $form): Form
     {
         return $form
@@ -45,9 +55,6 @@ class PrecioCartavioResource extends Resource
                     ->label('Fecha Inicio Vigencia')
                     ->default(now())
                     ->required(),
-                Forms\Components\DatePicker::make('fecha_fin_vigencia')
-                    ->label('Fecha Fin (Dejar vacío si es el precio actual)')
-                    ->nullable(),
             ]);
     }
 
@@ -73,13 +80,10 @@ class PrecioCartavioResource extends Resource
                 //
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+                // Los precios son registros históricos inmutables: no se permite editar ni eliminar
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
+                // No se permiten acciones masivas de eliminación
             ]);
     }
 
@@ -95,7 +99,6 @@ class PrecioCartavioResource extends Resource
         return [
             'index' => Pages\ListPrecioCartavios::route('/'),
             'create' => Pages\CreatePrecioCartavio::route('/create'),
-            'edit' => Pages\EditPrecioCartavio::route('/{record}/edit'),
         ];
     }
 }
