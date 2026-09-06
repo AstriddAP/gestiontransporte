@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ViajeResource\Pages;
+use App\Models\Conductor;
 use App\Models\User;
 use App\Models\Viaje;
 use Filament\Forms;
@@ -61,13 +62,14 @@ class ViajeResource extends Resource
                             ->required(),
 
                         Forms\Components\Select::make('conductor_id')
-                            ->relationship('conductor', 'nombres_apellidos', function (Builder $query) use ($user) {
+                            ->relationship('conductor', 'nombres', function (Builder $query) use ($user) {
                                 if ($user && !$user->esSistemas()) {
                                     $query->where('empresa_id', $user->empresa_id);
                                 }
                             })
+                            ->getOptionLabelFromRecordUsing(fn(Conductor $record) => "{$record->nombres} {$record->apellidos}")
+                            ->searchable(['nombres', 'apellidos', 'dni'])
                             ->label('Conductor (Hereda Vehículo)')
-                            ->searchable()
                             ->preload()
                             ->required(),
 
@@ -142,9 +144,16 @@ class ViajeResource extends Resource
                     ->badge()
                     ->color('primary')
                     ->visible(fn() => auth()->user()?->esSistemas()),
-                Tables\Columns\TextColumn::make('conductor.nombres_apellidos')
+                Tables\Columns\TextColumn::make('conductor')
                     ->label('Conductor')
-                    ->searchable(),
+                    ->formatStateUsing(fn($record) => $record->conductor ? "{$record->conductor->nombres} {$record->conductor->apellidos}" : '-')
+                    ->searchable(query: function (Builder $query, string $search): Builder {
+                        return $query->whereHas('conductor', function ($q) use ($search) {
+                            $q->where('nombres', 'like', "%{$search}%")
+                              ->orWhere('apellidos', 'like', "%{$search}%")
+                              ->orWhere('dni', 'like', "%{$search}%");
+                        });
+                    }),
                 Tables\Columns\TextColumn::make('campo_destino')
                     ->label('Destino')
                     ->searchable(),

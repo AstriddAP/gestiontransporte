@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\AbastecimientoPetroleoResource\Pages;
 use App\Filament\Resources\AbastecimientoPetroleoResource\RelationManagers;
 use App\Models\AbastecimientoPetroleo;
+use App\Models\Conductor;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -46,10 +47,12 @@ class AbastecimientoPetroleoResource extends Resource
                         ->default($conductorId)
                         ->required()
                         : Forms\Components\Select::make('conductor_id')
-                        ->relationship('conductor', 'nombres_apellidos')
+                        ->relationship('conductor', 'nombres')
+                        ->getOptionLabelFromRecordUsing(fn(Conductor $record) => "{$record->nombres} {$record->apellidos}")
+                        ->searchable(['nombres', 'apellidos', 'dni'])
+                        ->preload()
                         ->label('Conductor')
-                        ->required()
-                        ->searchable(),
+                        ->required(),
 
                     Forms\Components\DateTimePicker::make('fecha_hora_abastecimiento')
                         ->label('Fecha y Hora de Abastecimiento')
@@ -91,9 +94,16 @@ class AbastecimientoPetroleoResource extends Resource
                     ->label('Fecha y Hora')
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('conductor.nombres_apellidos')
+                Tables\Columns\TextColumn::make('conductor')
                     ->label('Conductor')
-                    ->searchable()
+                    ->formatStateUsing(fn($record) => $record->conductor ? "{$record->conductor->nombres} {$record->conductor->apellidos}" : '-')
+                    ->searchable(query: function (Builder $query, string $search): Builder {
+                        return $query->whereHas('conductor', function ($q) use ($search) {
+                            $q->where('nombres', 'like', "%{$search}%")
+                              ->orWhere('apellidos', 'like', "%{$search}%")
+                              ->orWhere('dni', 'like', "%{$search}%");
+                        });
+                    })
                     ->hidden($isConductor),
                 Tables\Columns\TextColumn::make('cantidad_galones')
                     ->label('Galones')

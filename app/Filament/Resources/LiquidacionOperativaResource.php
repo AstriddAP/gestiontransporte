@@ -3,7 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Models\User;
-
+use App\Models\Conductor;
 use App\Filament\Resources\LiquidacionOperativaResource\Pages;
 use App\Models\LiquidacionOperativa;
 use Filament\Forms;
@@ -83,11 +83,13 @@ class LiquidacionOperativaResource extends Resource
                         ->live(onBlur: true)
                         ->afterStateUpdated(fn(Forms\Get $get, Forms\Set $set) => self::actualizarLiquidacion($get, $set)),
                     Forms\Components\Select::make('conductor_id')
-                        ->relationship('conductor', 'nombres_apellidos', function (Builder $query) use ($user) {
+                        ->relationship('conductor', 'nombres', function (Builder $query) use ($user) {
                             if ($user && !$user->esSistemas()) {
                                 $query->where('empresa_id', $user->empresa_id);
                             }
                         })
+                        ->getOptionLabelFromRecordUsing(fn(Conductor $record) => "{$record->nombres} {$record->apellidos}")
+                        ->searchable(['nombres', 'apellidos', 'dni'])
                         ->label('Conductor')
                         ->required()
                         ->live(onBlur: true)

@@ -15,6 +15,15 @@ class Conductor extends Model
     protected $table = 'conductores';
     protected $guarded = [];
 
+    protected $appends = [
+        'nombres_apellidos',
+    ];
+
+    public function getNombresApellidosAttribute(): string
+    {
+        return trim("{$this->nombres} {$this->apellidos}");
+    }
+
     protected static function booted(): void
     {
         static::addGlobalScope('no_eliminados', function (Builder $builder) {
