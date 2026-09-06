@@ -22,7 +22,7 @@ class EmpresaResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Empresas';
 
-    protected static ?string $navigationGroup = 'Administración';
+    protected static ?string $navigationGroup = 'Configuración';
 
     protected static ?int $navigationSort = 1;
 

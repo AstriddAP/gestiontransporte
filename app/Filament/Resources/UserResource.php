@@ -20,13 +20,13 @@ class UserResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-users';
 
-    protected static ?string $navigationLabel = 'Usuarios y Permisos';
+    protected static ?string $navigationLabel = 'Usuarios';
 
     protected static ?string $modelLabel = 'Usuario';
 
     protected static ?string $pluralModelLabel = 'Usuarios';
 
-    protected static ?string $navigationGroup = 'Administración';
+    protected static ?string $navigationGroup = 'Configuración';
 
     protected static ?int $navigationSort = 2;
 
@@ -74,20 +74,6 @@ class UserResource extends Resource
                         ->default('A')
                         ->required(),
                 ])->columns(2),
-
-                Forms\Components\Section::make('Acceso a Módulos (Vistas / Pantallas)')->schema([
-                    Forms\Components\CheckboxList::make('modulos')
-                        ->relationship('modulos', 'nombre')
-                        ->columns(3)
-                        ->helperText('Selecciona los módulos que este usuario podrá visualizar en el menú lateral.'),
-                ]),
-
-                Forms\Components\Section::make('Permisos Granulares (Acciones / Botones)')->schema([
-                    Forms\Components\CheckboxList::make('permisos')
-                        ->relationship('permisos', 'nombre')
-                        ->columns(3)
-                        ->helperText('Selecciona las acciones permitidas (crear, editar, eliminar, cerrar liquidaciones).'),
-                ]),
             ]);
     }
 

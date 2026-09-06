@@ -25,13 +25,11 @@ class PrecioPetroleoResource extends Resource
 
     protected static ?string $navigationGroup = 'Configuración';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 6;
 
     public static function canViewAny(): bool
     {
-        $user = auth()->user();
-        if (!$user || $user->esConductor()) return false;
-        return $user->esSistemas() || $user->tieneModulo('tarifas');
+        return auth()->user()?->esSistemas() ?? false;
     }
 
     public static function form(Form $form): Form

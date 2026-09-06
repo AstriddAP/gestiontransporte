@@ -25,13 +25,11 @@ class PrecioCartavioResource extends Resource
 
     protected static ?string $navigationGroup = 'Configuración';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 5;
 
     public static function canViewAny(): bool
     {
-        $user = auth()->user();
-        if (!$user || $user->esConductor()) return false;
-        return $user->esSistemas() || $user->tieneModulo('tarifas');
+        return auth()->user()?->esSistemas() ?? false;
     }
 
     public static function form(Form $form): Form
