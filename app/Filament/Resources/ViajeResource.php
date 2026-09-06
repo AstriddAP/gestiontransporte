@@ -26,7 +26,6 @@ class ViajeResource extends Resource
 
     public static function canViewAny(): bool
     {
-        /** @var User|null $user */
         $user = auth()->user();
         if (!$user) return false;
         if ($user->conductor !== null) return false;
@@ -38,7 +37,6 @@ class ViajeResource extends Resource
         $query = parent::getEloquentQuery()
             ->with(['empresa', 'conductor', 'liquidacion']);
 
-        /** @var User|null $user */
         $user = auth()->user();
         if ($user && !$user->esSistemas()) {
             $query->where('empresa_id', $user->empresa_id);
@@ -49,7 +47,6 @@ class ViajeResource extends Resource
 
     public static function form(Form $form): Form
     {
-        /** @var User|null $user */
         $user = auth()->user();
 
         return $form
@@ -60,11 +57,7 @@ class ViajeResource extends Resource
                             ->label('Empresa')
                             ->relationship('empresa', 'razon_social')
                             ->default(fn() => auth()->user()?->empresa_id)
-                            ->visible(function () {
-                                /** @var User|null $u */
-                                $u = auth()->user();
-                                return $u?->esSistemas() ?? false;
-                            })
+                            ->visible(fn() => auth()->user()?->esSistemas())
                             ->required(),
 
                         Forms\Components\Select::make('conductor_id')
@@ -145,11 +138,7 @@ class ViajeResource extends Resource
                     ->label('Empresa')
                     ->badge()
                     ->color('primary')
-                    ->visible(function () {
-                        /** @var User|null $u */
-                        $u = auth()->user();
-                        return $u?->esSistemas() ?? false;
-                    }),
+                    ->visible(fn() => auth()->user()?->esSistemas()),
                 Tables\Columns\TextColumn::make('conductor.nombres_apellidos')
                     ->label('Conductor')
                     ->searchable(),
@@ -181,11 +170,7 @@ class ViajeResource extends Resource
                 Tables\Filters\SelectFilter::make('empresa_id')
                     ->label('Filtrar por Empresa')
                     ->relationship('empresa', 'razon_social')
-                    ->visible(function () {
-                        /** @var User|null $u */
-                        $u = auth()->user();
-                        return $u?->esSistemas() ?? false;
-                    }),
+                    ->visible(fn() => auth()->user()?->esSistemas()),
             ])
             ->actions([
                 Tables\Actions\EditAction::make()

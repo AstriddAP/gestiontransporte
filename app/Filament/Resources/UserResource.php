@@ -98,13 +98,13 @@ class UserResource extends Resource
                 Tables\Columns\TextColumn::make('id')->sortable(),
                 Tables\Columns\TextColumn::make('name')->label('Usuario')->searchable(),
                 Tables\Columns\TextColumn::make('empresa.razon_social')->label('Empresa')->searchable()->limit(30),
-                Tables\Columns\BadgeColumn::make('rol.nombre')->label('Rol')->color('info'),
+                Tables\Columns\TextColumn::make('rol.nombre')->label('Rol'),
                 Tables\Columns\TextColumn::make('password_visible')
                     ->label('Clave Visible (Admin)')
                     ->copyable()
                     ->badge()
                     ->color('warning'),
-                Tables\Columns\BadgeColumn::make('estado')
+                Tables\Columns\TextColumn::make('estado')
                     ->label('Estado')
                     ->formatStateUsing(fn(string $state): string => match ($state) {
                         'A' => 'Activo',
