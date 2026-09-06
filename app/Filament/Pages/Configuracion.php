@@ -34,7 +34,7 @@ class Configuracion extends Page
 
     public function getIsAdminProperty(): bool
     {
-        return auth()->user()?->conductor === null;
+        return !(auth()->user()?->esConductor() ?? false);
     }
 
     public function changePasswordAction(): Action

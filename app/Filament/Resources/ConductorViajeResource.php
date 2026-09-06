@@ -26,13 +26,15 @@ class ConductorViajeResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()->conductor !== null;
+        return auth()->user()?->esConductor() ?? false;
     }
 
     public static function getEloquentQuery(): Builder
     {
+        $conductorId = \App\Models\Conductor::where('dni', auth()->user()?->name)->value('id');
+
         return parent::getEloquentQuery()
-            ->where('conductor_id', auth()->user()?->conductor?->id);
+            ->where('conductor_id', $conductorId);
     }
 
     public static function form(Form $form): Form
@@ -43,7 +45,7 @@ class ConductorViajeResource extends Resource
                     ->description('Por favor, toma una foto clara de tu constancia de balanza.')
                     ->schema([
                         Forms\Components\Hidden::make('conductor_id')
-                            ->default(fn() => \App\Models\Conductor::where('user_id', auth()->id())->value('id'))
+                            ->default(fn() => \App\Models\Conductor::where('dni', auth()->user()?->name)->value('id'))
                             ->required(),
 
                         Forms\Components\FileUpload::make('foto_ticket_path')

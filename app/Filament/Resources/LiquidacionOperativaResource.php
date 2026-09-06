@@ -29,7 +29,7 @@ class LiquidacionOperativaResource extends Resource
     {
         $user = \Filament\Facades\Filament::auth()->user();
         if (!$user) return false;
-        if ($user->conductor !== null) return false;
+        if ($user->esConductor()) return false;
         return $user->esSistemas() || $user->tieneModulo('liquidaciones');
     }
 

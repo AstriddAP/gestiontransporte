@@ -55,7 +55,7 @@ class User extends Authenticatable
 
     public function conductor(): HasOne
     {
-        return $this->hasOne(Conductor::class);
+        return $this->hasOne(Conductor::class, 'dni', 'name');
     }
 
     public function esSistemas(): bool

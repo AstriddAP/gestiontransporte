@@ -27,7 +27,7 @@ class CisternaResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()->conductor === null;
+        return !(auth()->user()?->esConductor() ?? false);
     }
 
     public static function form(Form $form): Form

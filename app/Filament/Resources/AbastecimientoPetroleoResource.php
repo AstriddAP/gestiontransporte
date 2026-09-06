@@ -34,14 +34,16 @@ class AbastecimientoPetroleoResource extends Resource
 
     public static function form(Form $form): Form
     {
-        $isConductor = auth()->user()?->conductor !== null;
+        $user = auth()->user();
+        $isConductor = $user?->esConductor() ?? false;
+        $conductorId = $isConductor ? \App\Models\Conductor::where('dni', $user?->name)->value('id') : null;
 
         return $form
             ->schema([
                 Forms\Components\Section::make('Registro de Tanqueo de Petróleo')->schema([
                     $isConductor
                         ? Forms\Components\Hidden::make('conductor_id')
-                        ->default(fn() => auth()->user()->conductor->id)
+                        ->default($conductorId)
                         ->required()
                         : Forms\Components\Select::make('conductor_id')
                         ->relationship('conductor', 'nombres_apellidos')
@@ -66,9 +68,11 @@ class AbastecimientoPetroleoResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery();
+        $user = auth()->user();
 
-        if (auth()->user()?->conductor) {
-            $query->where('conductor_id', auth()->user()->conductor->id);
+        if ($user?->esConductor()) {
+            $conductorId = \App\Models\Conductor::where('dni', $user->name)->value('id');
+            $query->where('conductor_id', $conductorId);
         }
 
         return $query;
@@ -76,7 +80,7 @@ class AbastecimientoPetroleoResource extends Resource
 
     public static function table(Table $table): Table
     {
-        $isConductor = auth()->user()?->conductor !== null;
+        $isConductor = auth()->user()?->esConductor() ?? false;
 
         return $table
             ->columns([
