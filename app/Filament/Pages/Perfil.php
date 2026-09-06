@@ -43,7 +43,7 @@ class Perfil extends Page
             ->label('Cambiar Contraseña')
             ->icon('heroicon-m-key')
             ->button()
-            ->color('warning')
+            ->color('primary')
             ->modalHeading('Actualizar Contraseña')
             ->modalDescription('Ingresa tu contraseña actual y define tu nueva clave de acceso.')
             ->modalSubmitActionLabel('Guardar Contraseña')
