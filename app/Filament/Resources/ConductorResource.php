@@ -25,6 +25,11 @@ class ConductorResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Conductores';
 
+    public static function canDelete($record): bool
+    {
+        return false;
+    }
+
     public static function canViewAny(): bool
     {
         $user = \Filament\Facades\Filament::auth()->user();
@@ -72,9 +77,6 @@ class ConductorResource extends Resource
                     ->label('Teléfono')
                     ->tel()
                     ->maxLength(20),
-                Forms\Components\TextInput::make('numero_licencia')
-                    ->label('N° Licencia de Conducir')
-                    ->maxLength(20),
                 Forms\Components\TextInput::make('categoria_licencia')
                     ->label('Categoría de Licencia')
                     ->maxLength(10),
@@ -106,6 +108,14 @@ class ConductorResource extends Resource
                 Tables\Columns\TextColumn::make('apellidos')->label('Apellidos')->searchable(),
                 Tables\Columns\TextColumn::make('telefono')->label('Teléfono'),
                 Tables\Columns\TextColumn::make('numero_licencia')->label('Licencia'),
+                Tables\Columns\IconColumn::make('tiene_acceso')
+                    ->label('Acceso App')
+                    ->boolean()
+                    ->state(fn(Conductor $record) => !is_null($record->user_id) && $record->user?->estado === 'A')
+                    ->trueIcon('heroicon-s-check-circle')
+                    ->falseIcon('heroicon-o-x-circle')
+                    ->trueColor('success')
+                    ->falseColor('gray'),
                 Tables\Columns\TextColumn::make('estado')
                     ->label('Estado')
                     ->formatStateUsing(fn(string $state): string => match ($state) {
@@ -125,6 +135,56 @@ class ConductorResource extends Resource
                     ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->esSistemas()),
             ])
             ->actions([
+                Tables\Actions\Action::make('dar_acceso')
+                    ->label('Dar Acceso')
+                    ->icon('heroicon-o-key')
+                    ->color('success')
+                    ->visible(fn(Conductor $record) => \Filament\Facades\Filament::auth()->user()?->esSistemas() && (is_null($record->user_id) || $record->user?->estado !== 'A'))
+                    ->requiresConfirmation()
+                    ->modalHeading(fn(Conductor $record) => "Habilitar acceso para {$record->nombres_apellidos}")
+                    ->modalDescription(fn(Conductor $record) => "Se creará o reactivará un usuario con DNI '{$record->dni}' y contraseña inicial '{$record->dni}'.")
+                    ->action(function (Conductor $record) {
+                        // Buscar si ya existe un usuario con ese DNI o crearlo
+                        $user = User::withoutGlobalScope('no_eliminados')->firstOrNew(['name' => $record->dni]);
+                        $user->empresa_id = $record->empresa_id;
+                        $user->rol_id = 3; // Rol Conductor
+                        $user->email = $user->email ?: ($record->dni . '@gestiontransporte.com');
+                        if (!$user->exists) {
+                            $user->password = $record->dni; // El mutator en User encripta y guarda password_visible
+                        }
+                        $user->estado = 'A';
+                        $user->save();
+
+                        // Asignar el user_id al conductor
+                        $record->update(['user_id' => $user->id]);
+
+                        \Filament\Notifications\Notification::make()
+                            ->title('Acceso Habilitado')
+                            ->body("Usuario '{$record->dni}' activo con contraseña inicial '{$record->dni}'.")
+                            ->success()
+                            ->send();
+                    }),
+
+                Tables\Actions\Action::make('revocar_acceso')
+                    ->label('Revocar Acceso')
+                    ->icon('heroicon-o-lock-closed')
+                    ->color('warning')
+                    ->visible(fn(Conductor $record) => \Filament\Facades\Filament::auth()->user()?->esSistemas() && !is_null($record->user_id) && $record->user?->estado === 'A')
+                    ->requiresConfirmation()
+                    ->modalHeading('¿Revocar acceso al conductor?')
+                    ->modalDescription('El usuario pasará a estado Inactivo (I) y no podrá ingresar al sistema.')
+                    ->action(function (Conductor $record) {
+                        if ($record->user) {
+                            $record->user->update(['estado' => 'I']);
+                        }
+
+                        \Filament\Notifications\Notification::make()
+                            ->title('Acceso Revocado')
+                            ->body("El acceso al sistema para {$record->nombres_apellidos} ha sido revocado.")
+                            ->warning()
+                            ->send();
+                    }),
+
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\Action::make('eliminar_suave')
                     ->label('Eliminar')

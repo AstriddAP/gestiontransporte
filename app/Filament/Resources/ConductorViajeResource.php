@@ -31,7 +31,7 @@ class ConductorViajeResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $conductorId = \App\Models\Conductor::where('dni', auth()->user()?->name)->value('id');
+        $conductorId = auth()->user()?->conductor?->id;
 
         return parent::getEloquentQuery()
             ->where('conductor_id', $conductorId);
@@ -45,7 +45,7 @@ class ConductorViajeResource extends Resource
                     ->description('Por favor, toma una foto clara de tu constancia de balanza.')
                     ->schema([
                         Forms\Components\Hidden::make('conductor_id')
-                            ->default(fn() => \App\Models\Conductor::where('dni', auth()->user()?->name)->value('id'))
+                            ->default(fn() => auth()->user()?->conductor?->id)
                             ->required(),
 
                         Forms\Components\FileUpload::make('foto_ticket_path')

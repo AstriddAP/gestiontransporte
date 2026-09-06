@@ -112,6 +112,17 @@ class UserResource extends Resource
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
+                Tables\Actions\Action::make('eliminar_suave')
+                    ->label('Eliminar')
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading('¿Eliminar usuario?')
+                    ->modalDescription('El usuario pasará a estado (*) y no podrá ingresar al sistema.')
+                    ->action(fn(User $record) => $record->update(['estado' => '*'])),
+            ])
+            ->bulkActions([
+                // Sin borrado masivo físico
             ]);
     }
 

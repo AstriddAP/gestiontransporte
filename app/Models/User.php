@@ -62,7 +62,7 @@ class User extends Authenticatable
 
     public function conductor(): HasOne
     {
-        return $this->hasOne(Conductor::class, 'dni', 'name');
+        return $this->hasOne(Conductor::class, 'user_id', 'id');
     }
 
     public function esSistemas(): bool
@@ -78,6 +78,15 @@ class User extends Authenticatable
     public function esConductor(): bool
     {
         return (int) $this->rol_id === 3;
+    }
+
+    public function getNombreMostrarAttribute(): string
+    {
+        if ($this->esConductor() && $this->conductor) {
+            return $this->conductor->nombres_apellidos;
+        }
+
+        return $this->name;
     }
 
     public function tieneModulo(string $slug): bool

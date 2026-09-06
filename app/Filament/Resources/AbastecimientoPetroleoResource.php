@@ -37,7 +37,7 @@ class AbastecimientoPetroleoResource extends Resource
     {
         $user = auth()->user();
         $isConductor = $user?->esConductor() ?? false;
-        $conductorId = $isConductor ? \App\Models\Conductor::where('dni', $user?->name)->value('id') : null;
+        $conductorId = $isConductor ? $user?->conductor?->id : null;
 
         return $form
             ->schema([
@@ -74,7 +74,7 @@ class AbastecimientoPetroleoResource extends Resource
         $user = auth()->user();
 
         if ($user?->esConductor()) {
-            $conductorId = \App\Models\Conductor::where('dni', $user->name)->value('id');
+            $conductorId = $user->conductor?->id;
             $query->where('conductor_id', $conductorId);
         }
 
