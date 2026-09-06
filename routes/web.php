@@ -13,6 +13,5 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Las rutas principales son gestionadas directamente por el panel de Filament en la raíz ('/')
+

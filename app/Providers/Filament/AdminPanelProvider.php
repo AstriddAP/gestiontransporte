@@ -25,7 +25,7 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('admin')
+            ->path('')
             ->brandName('Gestión Transporte')
             ->login(\App\Filament\Pages\Auth\CustomLogin::class)
             ->userMenuItems([
