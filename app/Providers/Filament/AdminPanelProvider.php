@@ -35,6 +35,10 @@ class AdminPanelProvider extends PanelProvider
                     ->url(fn(): string => \App\Filament\Pages\Perfil::getUrl())
                     ->icon('heroicon-o-user-circle'),
             ])
+            ->renderHook(
+                \Filament\View\PanelsRenderHook::USER_MENU_BEFORE,
+                fn () => view('filament.topbar-user-greeting')
+            )
             ->colors([
                 'primary' => Color::Amber,
             ])
