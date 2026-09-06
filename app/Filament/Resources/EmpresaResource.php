@@ -2,8 +2,6 @@
 
 namespace App\Filament\Resources;
 
-use App\Models\User;
-
 use App\Filament\Resources\EmpresaResource\Pages;
 use App\Models\Empresa;
 use Filament\Forms;
@@ -30,7 +28,7 @@ class EmpresaResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return \Filament\Facades\Filament::((/** @var User|null */ auth()->user())?->esSistemas() ?? false);
+        return auth()->user()?->esSistemas() ?? false;
     }
 
     public static function form(Form $form): Form

@@ -32,7 +32,7 @@ class UserResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return \Filament\Facades\Filament::((/** @var User|null */ auth()->user())?->esSistemas() ?? false);
+        return auth()->user()?->esSistemas() ?? false;
     }
 
     public static function form(Form $form): Form
