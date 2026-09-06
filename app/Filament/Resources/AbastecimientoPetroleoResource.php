@@ -41,13 +41,13 @@ class AbastecimientoPetroleoResource extends Resource
                 Forms\Components\Section::make('Registro de Tanqueo de Petróleo')->schema([
                     $isConductor
                         ? Forms\Components\Hidden::make('conductor_id')
-                            ->default(fn () => auth()->user()->conductor->id)
-                            ->required()
+                        ->default(fn() => auth()->user()->conductor->id)
+                        ->required()
                         : Forms\Components\Select::make('conductor_id')
-                            ->relationship('conductor', 'nombres_apellidos')
-                            ->label('Conductor')
-                            ->required()
-                            ->searchable(),
+                        ->relationship('conductor', 'nombres_apellidos')
+                        ->label('Conductor')
+                        ->required()
+                        ->searchable(),
 
                     Forms\Components\DateTimePicker::make('fecha_hora_abastecimiento')
                         ->label('Fecha y Hora de Abastecimiento')

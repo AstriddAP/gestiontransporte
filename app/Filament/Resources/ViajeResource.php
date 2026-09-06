@@ -56,7 +56,7 @@ class ViajeResource extends Resource
                             ->label('Peso Ingreso / Tara (kg)')
                             ->numeric()
                             ->live(onBlur: true)
-                            ->afterStateUpdated(fn (Forms\Get $get, Forms\Set $set) => static::calcularPesoNeto($get, $set)),
+                            ->afterStateUpdated(fn(Forms\Get $get, Forms\Set $set) => static::calcularPesoNeto($get, $set)),
 
                         Forms\Components\DateTimePicker::make('fecha_hora_salida')
                             ->label('Fecha/Hora Salida')
@@ -65,7 +65,7 @@ class ViajeResource extends Resource
                             ->label('Peso Salida / Bruto (kg)')
                             ->numeric()
                             ->live(onBlur: true)
-                            ->afterStateUpdated(fn (Forms\Get $get, Forms\Set $set) => static::calcularPesoNeto($get, $set)),
+                            ->afterStateUpdated(fn(Forms\Get $get, Forms\Set $set) => static::calcularPesoNeto($get, $set)),
 
                         Forms\Components\TextInput::make('peso_neto_kg')
                             ->label('Peso Neto (kg)')
@@ -104,7 +104,7 @@ class ViajeResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->poll('3s')
+            ->poll('10s')
             ->columns([
                 Tables\Columns\TextColumn::make('conductor.nombres_apellidos')
                     ->label('Conductor')

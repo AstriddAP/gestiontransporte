@@ -65,7 +65,7 @@ class ProrrateoCombustibleService
             $precioPorGalon = $this->obtenerPrecioPetroleoVigente($fechaInicio);
             $costoTotalTanqueo = (float) $actual->cantidad_galones * $precioPorGalon;
 
-            // Buscar viajes realizados en este intervalo [fechaInicio, fechaFin)
+            // Buscar IDs de viajes realizados en este intervalo [fechaInicio, fechaFin)
             $queryViajes = Viaje::where('conductor_id', $conductorId)
                 ->where(function ($q) use ($fechaInicio) {
                     $q->where('fecha_hora_ingreso', '>=', $fechaInicio)
@@ -85,14 +85,13 @@ class ProrrateoCombustibleService
                 });
             }
 
-            $viajes = $queryViajes->get();
-            $totalViajesIntervalo = $viajes->count();
+            $viajeIds = $queryViajes->pluck('id');
+            $totalViajesIntervalo = $viajeIds->count();
 
             if ($totalViajesIntervalo > 0) {
                 $costoPorViaje = round($costoTotalTanqueo / $totalViajesIntervalo, 2);
-                foreach ($viajes as $viaje) {
-                    $viaje->update(['costo_combustible_asignado' => $costoPorViaje]);
-                }
+                // Optimización: actualización masiva en 1 sola query
+                Viaje::whereIn('id', $viajeIds)->update(['costo_combustible_asignado' => $costoPorViaje]);
             }
         }
     }

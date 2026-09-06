@@ -68,9 +68,9 @@ class PrecioCartavioResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('fecha_fin_vigencia')
                     ->label('Estado / Fin')
-                    ->formatStateUsing(fn ($state) => $state ? \Carbon\Carbon::parse($state)->format('d/m/Y') : 'Actual (Vigente)')
+                    ->formatStateUsing(fn($state) => $state ? \Carbon\Carbon::parse($state)->format('d/m/Y') : 'Actual (Vigente)')
                     ->badge()
-                    ->color(fn ($state) => $state ? 'gray' : 'success'),
+                    ->color(fn($state) => $state ? 'gray' : 'success'),
             ])
             ->filters([
                 //

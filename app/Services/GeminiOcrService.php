@@ -9,9 +9,9 @@ class GeminiOcrService
 {
     public function extractDataFromTicket(string $imagePath): ?array
     {
-        $apiKey = env('GEMINI_API_KEY');
+        $apiKey = config('services.gemini.api_key');
         if (!$apiKey) {
-            Log::error('Falta la API Key de Gemini en el archivo .env');
+            Log::error('Falta la API Key de Gemini en el archivo .env o en config/services.php');
             return null;
         }
 
@@ -31,45 +31,56 @@ class GeminiOcrService
         - peso_salida_kg (solo el número decimal o null si no se encuentra)
         - observacion (el texto del campo de observaciones o notas que indique el destino/campo, o null si no hay)";
 
-        $models = ['gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
+        // Lista de modelos a probar en orden de prioridad
+        $models = [
+            'gemini-3.6-flash',
+            'gemini-3.5-flash',
+            'gemini-3.5-flash-lite',
+            'gemini-2.0-flash',
+            'gemini-1.5-flash',
+        ];
         $json = null;
 
         foreach ($models as $model) {
-            $response = Http::withoutVerifying()->timeout(60)->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
-                'contents' => [
-                    [
-                        'parts' => [
-                            ['text' => $prompt],
-                            [
-                                'inline_data' => [
-                                    'mime_type' => $mimeType,
-                                    'data' => $base64Image
+            try {
+                $response = Http::withoutVerifying()->timeout(25)->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
+                    'contents' => [
+                        [
+                            'parts' => [
+                                ['text' => $prompt],
+                                [
+                                    'inline_data' => [
+                                        'mime_type' => $mimeType,
+                                        'data' => $base64Image
+                                    ]
                                 ]
                             ]
                         ]
+                    ],
+                    'generationConfig' => [
+                        'response_mime_type' => 'application/json',
                     ]
-                ],
-                'generationConfig' => [
-                    'response_mime_type' => 'application/json',
-                ]
-            ]);
+                ]);
 
-            if ($response->successful()) {
-                $data = $response->json();
-                $text = $data['candidates'][0]['content']['parts'][0]['text'] ?? '';
-                $text = str_replace(['```json', '```'], '', $text);
-                $json = json_decode(trim($text), true);
+                if ($response->successful()) {
+                    $data = $response->json();
+                    $text = $data['candidates'][0]['content']['parts'][0]['text'] ?? '';
+                    $text = str_replace(['```json', '```'], '', $text);
+                    $json = json_decode(trim($text), true);
 
-                if ($json) {
-                    Log::info("Gemini OCR completado con éxito usando {$model}:", $json);
-                    return $json;
+                    if ($json) {
+                        Log::info("Gemini OCR completado con éxito usando {$model}:", $json);
+                        return $json;
+                    }
+                } else {
+                    Log::warning("Gemini OCR falló con modelo {$model} (Status {$response->status()}): " . $response->body());
                 }
-            } else {
-                Log::warning("Gemini OCR fallo con modelo {$model} (Status {$response->status()}): " . $response->body());
+            } catch (\Exception $e) {
+                Log::warning("Gemini OCR excepción con modelo {$model}: " . $e->getMessage());
             }
         }
 
-        Log::error('Fallo la llamada a Gemini API en todos los modelos disponibles.');
+        Log::error('Falló la llamada a Gemini API en todos los modelos disponibles.');
         return null;
     }
 }

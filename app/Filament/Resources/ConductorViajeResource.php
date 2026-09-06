@@ -29,6 +29,12 @@ class ConductorViajeResource extends Resource
         return auth()->user()->conductor !== null;
     }
 
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->where('conductor_id', auth()->user()?->conductor?->id);
+    }
+
     public static function form(Form $form): Form
     {
         return $form
@@ -36,18 +42,16 @@ class ConductorViajeResource extends Resource
                 Forms\Components\Section::make('Registrar Nuevo Viaje')
                     ->description('Por favor, toma una foto clara de tu constancia de balanza.')
                     ->schema([
-                        // Asigna automáticamente al conductor según el usuario autenticado
                         Forms\Components\Hidden::make('conductor_id')
-                            ->default(fn () => \App\Models\Conductor::where('user_id', auth()->id())->value('id'))
+                            ->default(fn() => \App\Models\Conductor::where('user_id', auth()->id())->value('id'))
                             ->required(),
-                        
-                        // Este es el botón gigante para celulares
+
                         Forms\Components\FileUpload::make('foto_ticket_path')
-                            ->label(fn (string $operation) => $operation === 'create' ? 'Tomar Fotos / Subir Tickets' : 'Cambiar Foto de Ticket')
+                            ->label(fn(string $operation) => $operation === 'create' ? 'Tomar Fotos / Subir Tickets' : 'Cambiar Foto de Ticket')
                             ->image()
-                            ->multiple(fn (string $operation) => $operation === 'create') // Múltiple solo al crear
+                            ->multiple(fn(string $operation) => $operation === 'create')
                             ->directory('tickets-balanza')
-                            ->required(fn (string $operation) => $operation === 'create')
+                            ->required(fn(string $operation) => $operation === 'create')
                             ->columnSpanFull(),
                     ]),
             ]);
@@ -56,7 +60,8 @@ class ConductorViajeResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->poll('3s')
+            ->poll('10s')
+            ->defaultPaginationPageOption(15)
             ->columns([
                 Tables\Columns\ImageColumn::make('foto_ticket_path')
                     ->label('Foto')
@@ -65,11 +70,16 @@ class ConductorViajeResource extends Resource
                     ->label('Fecha del Ticket')
                     ->dateTime('d/m/Y H:i')
                     ->sortable()
-                    ->placeholder('Procesando...'),
+                    ->placeholder('Procesando OCR...'),
+                Tables\Columns\TextColumn::make('campo_destino')
+                    ->label('Destino')
+                    ->placeholder('En espera de IA'),
+                Tables\Columns\TextColumn::make('peso_neto_kg')
+                    ->label('Peso Neto (kg)')
+                    ->numeric(decimalPlaces: 2)
+                    ->placeholder('0.00'),
             ])
-            ->filters([
-                //
-            ])
+            ->defaultSort('created_at', 'desc')
             ->recordAction('ver_imagen')
             ->actions([
                 Tables\Actions\EditAction::make()
@@ -78,20 +88,16 @@ class ConductorViajeResource extends Resource
                     ->label('Ver')
                     ->icon('heroicon-o-eye')
                     ->modalHeading('Foto del Ticket')
-                    ->modalContent(fn ($record) => new \Illuminate\Support\HtmlString('<img src="' . asset('storage/' . $record->foto_ticket_path) . '" style="width: 100%; border-radius: 8px;">'))
+                    ->modalContent(fn($record) => new \Illuminate\Support\HtmlString('<img src="' . asset('storage/' . $record->foto_ticket_path) . '" style="width: 100%; border-radius: 8px;">'))
                     ->modalSubmitAction(false)
                     ->modalCancelAction(false),
             ])
-            ->bulkActions([
-                // Quitamos el borrado masivo por seguridad
-            ]);
+            ->bulkActions([]);
     }
 
     public static function getRelations(): array
     {
-        return [
-            //
-        ];
+        return [];
     }
 
     public static function getPages(): array

@@ -53,7 +53,7 @@ class LiquidacionOperativaResource extends Resource
                     Forms\Components\DatePicker::make('fecha_fin_corte')
                         ->required()
                         ->live(onBlur: true)
-                        ->afterStateUpdated(fn (Forms\Get $get, Forms\Set $set) => self::actualizarLiquidacion($get, $set)),
+                        ->afterStateUpdated(fn(Forms\Get $get, Forms\Set $set) => self::actualizarLiquidacion($get, $set)),
                     Forms\Components\Select::make('conductor_id')
                         ->relationship('conductor', 'nombres_apellidos')
                         ->label('Conductor')
@@ -73,7 +73,7 @@ class LiquidacionOperativaResource extends Resource
                         ->label('Vehículo')
                         ->required()
                         ->live(onBlur: true)
-                        ->afterStateUpdated(fn (Forms\Get $get, Forms\Set $set) => self::actualizarLiquidacion($get, $set)),
+                        ->afterStateUpdated(fn(Forms\Get $get, Forms\Set $set) => self::actualizarLiquidacion($get, $set)),
                 ])->columns(2),
 
                 Forms\Components\Section::make('Resumen de Viajes y Producción')->schema([
@@ -127,7 +127,7 @@ class LiquidacionOperativaResource extends Resource
                         ->label('Pago a Conductor (S/)')
                         ->numeric()->prefix('S/')->default(0)
                         ->live(onBlur: true)
-                        ->afterStateUpdated(fn (Forms\Get $get, Forms\Set $set) => self::recalcularUtilidadNeta($get, $set)),
+                        ->afterStateUpdated(fn(Forms\Get $get, Forms\Set $set) => self::recalcularUtilidadNeta($get, $set)),
                     Forms\Components\TextInput::make('dias_viaticos')
                         ->label('Días de Viáticos (S/ 30/día)')
                         ->numeric()->default(7)
@@ -141,18 +141,18 @@ class LiquidacionOperativaResource extends Resource
                         ->label('Total Viáticos (S/)')
                         ->numeric()->prefix('S/')->default(210)
                         ->live(onBlur: true)
-                        ->afterStateUpdated(fn (Forms\Get $get, Forms\Set $set) => self::recalcularUtilidadNeta($get, $set)),
+                        ->afterStateUpdated(fn(Forms\Get $get, Forms\Set $set) => self::recalcularUtilidadNeta($get, $set)),
                     Forms\Components\TextInput::make('total_costo_petroleo')
                         ->label('Gasto Combustible (S/)')
                         ->numeric()->prefix('S/')->default(0)
                         ->live(onBlur: true)
                         ->helperText('Calculado automáticamente. Puedes ajustarlo manualmente si el tanqueo se comparte con otra semana.')
-                        ->afterStateUpdated(fn (Forms\Get $get, Forms\Set $set) => self::recalcularUtilidadNeta($get, $set)),
+                        ->afterStateUpdated(fn(Forms\Get $get, Forms\Set $set) => self::recalcularUtilidadNeta($get, $set)),
                     Forms\Components\TextInput::make('total_gastos_maestranza')
                         ->label('Gastos Maestranza (S/)')
                         ->numeric()->prefix('S/')->default(0)
                         ->live(onBlur: true)
-                        ->afterStateUpdated(fn (Forms\Get $get, Forms\Set $set) => self::recalcularUtilidadNeta($get, $set)),
+                        ->afterStateUpdated(fn(Forms\Get $get, Forms\Set $set) => self::recalcularUtilidadNeta($get, $set)),
                     Forms\Components\TextInput::make('utilidad_neta')
                         ->label('SALDO TOTAL / UTILIDAD NETA (S/)')
                         ->numeric()->prefix('S/')->default(0)
@@ -195,11 +195,11 @@ class LiquidacionOperativaResource extends Resource
             $viajes = \App\Models\Viaje::where('conductor_id', $conductorId)
                 ->whereBetween('fecha_hora_ingreso', [$fechaInicio . ' 00:00:00', $fechaFin . ' 23:59:59'])
                 ->get();
-            
+
             $totalViajes = $viajes->count();
             $totalPesoNetoKg = $viajes->sum('peso_neto_kg');
             $totalToneladas = $totalPesoNetoKg / 1000;
-            
+
             // Conteo por día de la semana (Lunes a Viernes vs Sábado y Domingo)
             $viajesLunVie = 0;
             $viajesSabDom = 0;
@@ -223,7 +223,7 @@ class LiquidacionOperativaResource extends Resource
             $tarifaCartavio = \App\Models\PrecioCartavio::where('fecha_inicio_vigencia', '<=', $fechaFin)
                 ->where(function ($q) use ($fechaInicio) {
                     $q->whereNull('fecha_fin_vigencia')
-                      ->orWhere('fecha_fin_vigencia', '>=', $fechaInicio);
+                        ->orWhere('fecha_fin_vigencia', '>=', $fechaInicio);
                 })
                 ->latest('fecha_inicio_vigencia')
                 ->value('precio_por_tonelada')
@@ -240,7 +240,7 @@ class LiquidacionOperativaResource extends Resource
 
             // Recalcular prorrateo para asegurar números exactos al milímetro
             app(\App\Services\ProrrateoCombustibleService::class)->recalcularPorConductor($conductorId);
-            
+
             // Recargar viajes con sus costos de combustible asignados por viaje (Kardex)
             $viajes = \App\Models\Viaje::where('conductor_id', $conductorId)
                 ->whereBetween('fecha_hora_ingreso', [$fechaInicio . ' 00:00:00', $fechaFin . ' 23:59:59'])
@@ -255,7 +255,7 @@ class LiquidacionOperativaResource extends Resource
                 ->sum('costo_total_soles');
 
             $utilidadNeta = $totalIngresoFinal - ($pagoConductor + $gastoCombustible + $gastoMaestranza + $totalViaticos);
-            
+
             $set('total_viajes', $totalViajes);
             $set('viajes_lunes_viernes', $viajesLunVie);
             $set('viajes_sabado_domingo', $viajesSabDom);
