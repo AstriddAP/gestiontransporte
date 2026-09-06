@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Viaje extends Model
 {
@@ -11,35 +13,46 @@ class Viaje extends Model
 
     protected $guarded = [];
 
-    protected static function booted()
+    protected $casts = [
+        'fecha_salida' => 'datetime',
+        'fecha_llegada' => 'datetime',
+        'foto_ticket_ocr_datos' => 'array',
+    ];
+
+    protected static function booted(): void
     {
-        static::created(function ($viaje) {
-            if ($viaje->foto_ticket_path) {
-                \App\Jobs\ProcessTicketOcr::dispatch($viaje);
-            }
+        static::addGlobalScope('no_eliminados', function (Builder $builder) {
+            $builder->where('estado', '!=', '*');
         });
 
-        static::updated(function ($viaje) {
-            // Si la foto_ticket_path ha cambiado (es decir, subieron una nueva)
-            if ($viaje->isDirty('foto_ticket_path') && $viaje->foto_ticket_path) {
-                \App\Jobs\ProcessTicketOcr::dispatch($viaje);
+        static::creating(function (Viaje $viaje) {
+            if (empty($viaje->empresa_id)) {
+                $viaje->empresa_id = auth()->user()?->empresa_id ?? 1;
             }
-        });
-
-        static::saved(function ($viaje) {
-            // Solo recalcular si cambiaron campos relevantes (fecha o conductor), no si solo se actualizó el costo asignado
-            if ($viaje->isDirty('fecha_hora_ingreso') || $viaje->isDirty('conductor_id') || $viaje->wasRecentlyCreated) {
-                app(\App\Services\ProrrateoCombustibleService::class)->recalcularPorConductor($viaje->conductor_id);
-            }
-        });
-
-        static::deleted(function ($viaje) {
-            app(\App\Services\ProrrateoCombustibleService::class)->recalcularPorConductor($viaje->conductor_id);
         });
     }
 
-    public function conductor()
+    public function empresa(): BelongsTo
+    {
+        return $this->belongsTo(Empresa::class);
+    }
+
+    public function conductor(): BelongsTo
     {
         return $this->belongsTo(Conductor::class);
+    }
+
+    public function liquidacion(): BelongsTo
+    {
+        return $this->belongsTo(LiquidacionOperativa::class, 'liquidacion_id');
+    }
+
+    public function estaBloqueado(): bool
+    {
+        if (!$this->liquidacion_id) {
+            return false;
+        }
+
+        return $this->liquidacion?->estaBloqueada() ?? false;
     }
 }

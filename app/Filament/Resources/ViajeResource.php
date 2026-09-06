@@ -3,7 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ViajeResource\Pages;
-use App\Filament\Resources\ViajeResource\RelationManagers;
+use App\Models\User;
 use App\Models\Viaje;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -11,7 +11,6 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class ViajeResource extends Resource
 {
@@ -27,21 +26,58 @@ class ViajeResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()->conductor === null;
+        /** @var User|null $user */
+        $user = auth()->user();
+        if (!$user) return false;
+        if ($user->conductor !== null) return false;
+        return $user->esSistemas() || $user->tieneModulo('viajes');
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery()
+            ->with(['empresa', 'conductor', 'liquidacion']);
+
+        /** @var User|null $user */
+        $user = auth()->user();
+        if ($user && !$user->esSistemas()) {
+            $query->where('empresa_id', $user->empresa_id);
+        }
+
+        return $query;
     }
 
     public static function form(Form $form): Form
     {
+        /** @var User|null $user */
+        $user = auth()->user();
+
         return $form
             ->schema([
                 Forms\Components\Group::make()->schema([
                     Forms\Components\Section::make('Datos del Viaje y Conductor')->schema([
+                        Forms\Components\Select::make('empresa_id')
+                            ->label('Empresa')
+                            ->relationship('empresa', 'razon_social')
+                            ->default(fn() => auth()->user()?->empresa_id)
+                            ->visible(function () {
+                                /** @var User|null $u */
+                                $u = auth()->user();
+                                return $u?->esSistemas() ?? false;
+                            })
+                            ->required(),
+
                         Forms\Components\Select::make('conductor_id')
-                            ->relationship('conductor', 'nombres_apellidos')
+                            ->relationship('conductor', 'nombres_apellidos', function (Builder $query) use ($user) {
+                                if ($user && !$user->esSistemas()) {
+                                    $query->where('empresa_id', $user->empresa_id);
+                                }
+                            })
                             ->label('Conductor (Hereda Vehículo)')
                             ->searchable()
                             ->preload()
                             ->required(),
+
                         Forms\Components\TextInput::make('campo_destino')
                             ->label('Campo / Destino')
                             ->placeholder('Ej: Moncada 1')
@@ -90,7 +126,6 @@ class ViajeResource extends Resource
             ])->columns(3);
     }
 
-    // Función auxiliar para calcular el peso neto en vivo
     public static function calcularPesoNeto(Forms\Get $get, Forms\Set $set): void
     {
         $bruto = floatval($get('peso_salida_kg') ?? 0);
@@ -106,6 +141,15 @@ class ViajeResource extends Resource
         return $table
             ->poll('10s')
             ->columns([
+                Tables\Columns\TextColumn::make('empresa.prefijo_codigo')
+                    ->label('Empresa')
+                    ->badge()
+                    ->color('primary')
+                    ->visible(function () {
+                        /** @var User|null $u */
+                        $u = auth()->user();
+                        return $u?->esSistemas() ?? false;
+                    }),
                 Tables\Columns\TextColumn::make('conductor.nombres_apellidos')
                     ->label('Conductor')
                     ->searchable(),
@@ -124,25 +168,43 @@ class ViajeResource extends Resource
                     ->label('Combustible (S/)')
                     ->money('PEN')
                     ->sortable(),
+                Tables\Columns\IconColumn::make('esta_bloqueado')
+                    ->label('Bloqueado')
+                    ->boolean()
+                    ->state(fn(Viaje $record) => $record->estaBloqueado())
+                    ->trueIcon('heroicon-s-lock-closed')
+                    ->falseIcon('heroicon-o-lock-open')
+                    ->trueColor('danger')
+                    ->falseColor('gray'),
             ])
             ->filters([
-                //
+                Tables\Filters\SelectFilter::make('empresa_id')
+                    ->label('Filtrar por Empresa')
+                    ->relationship('empresa', 'razon_social')
+                    ->visible(function () {
+                        /** @var User|null $u */
+                        $u = auth()->user();
+                        return $u?->esSistemas() ?? false;
+                    }),
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->hidden(fn(Viaje $record) => $record->estaBloqueado()),
+                Tables\Actions\Action::make('eliminar_suave')
+                    ->label('Eliminar')
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading('¿Eliminar viaje?')
+                    ->modalDescription('Este registro pasará al historial de auditoría y no se eliminará físicamente.')
+                    ->hidden(fn(Viaje $record) => $record->estaBloqueado())
+                    ->action(function (Viaje $record) {
+                        $record->update(['estado' => '*']);
+                    }),
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
+                // Deshabilitado borrado masivo por seguridad contable
             ]);
-    }
-
-    public static function getRelations(): array
-    {
-        return [
-            //
-        ];
     }
 
     public static function getPages(): array

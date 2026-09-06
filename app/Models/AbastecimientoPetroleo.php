@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AbastecimientoPetroleo extends Model
 {
@@ -11,18 +13,34 @@ class AbastecimientoPetroleo extends Model
 
     protected $guarded = [];
 
-    protected static function booted()
+    protected $casts = [
+        'fecha_abastecimiento' => 'datetime',
+    ];
+
+    protected static function booted(): void
     {
-        static::saved(function ($abastecimiento) {
-            app(\App\Services\ProrrateoCombustibleService::class)->recalcularPorConductor($abastecimiento->conductor_id);
+        static::addGlobalScope('no_eliminados', function (Builder $builder) {
+            $builder->where('estado', '!=', '*');
         });
 
-        static::deleted(function ($abastecimiento) {
-            app(\App\Services\ProrrateoCombustibleService::class)->recalcularPorConductor($abastecimiento->conductor_id);
+        static::creating(function (AbastecimientoPetroleo $item) {
+            if (empty($item->empresa_id)) {
+                $item->empresa_id = auth()->user()?->empresa_id ?? 1;
+            }
         });
     }
 
-    public function conductor()
+    public function empresa(): BelongsTo
+    {
+        return $this->belongsTo(Empresa::class);
+    }
+
+    public function vehiculo(): BelongsTo
+    {
+        return $this->belongsTo(Vehiculo::class);
+    }
+
+    public function conductor(): BelongsTo
     {
         return $this->belongsTo(Conductor::class);
     }

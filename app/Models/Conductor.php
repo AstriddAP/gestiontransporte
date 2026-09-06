@@ -2,32 +2,54 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Conductor extends Model
 {
     use HasFactory;
 
-    protected $table = 'conductores'; // Especificamos la tabla en español
+    protected $table = 'conductores';
+    protected $guarded = [];
 
-    protected $fillable = [
-        'user_id',
-        'vehiculo_id',
-        'dni',
-        'nombres_apellidos',
-        'estado',
-    ];
+    protected static function booted(): void
+    {
+        static::addGlobalScope('no_eliminados', function (Builder $builder) {
+            $builder->where('estado', '!=', '*');
+        });
 
-    // Un conductor tiene asignado un vehículo
-    public function vehiculo()
+        static::creating(function (Conductor $conductor) {
+            if (empty($conductor->empresa_id)) {
+                $conductor->empresa_id = auth()->user()?->empresa_id ?? 1;
+            }
+        });
+    }
+
+    public function empresa(): BelongsTo
+    {
+        return $this->belongsTo(Empresa::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function vehiculo(): BelongsTo
     {
         return $this->belongsTo(Vehiculo::class);
     }
 
-    // Un conductor está vinculado a un usuario de acceso (para que inicie sesión)
-    public function user()
+    public function cisterna(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Cisterna::class);
+    }
+
+    public function viajes(): HasMany
+    {
+        return $this->hasMany(Viaje::class);
     }
 }

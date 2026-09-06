@@ -2,8 +2,9 @@
 
 namespace App\Filament\Resources;
 
+use App\Models\User;
+
 use App\Filament\Resources\LiquidacionOperativaResource\Pages;
-use App\Filament\Resources\LiquidacionOperativaResource\RelationManagers;
 use App\Models\LiquidacionOperativa;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -11,7 +12,6 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class LiquidacionOperativaResource extends Resource
 {
@@ -27,14 +27,42 @@ class LiquidacionOperativaResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()->conductor === null;
+        $user = \Filament\Facades\Filament::auth()->user();
+        if (!$user) return false;
+        if ($user->conductor !== null) return false;
+        return $user->esSistemas() || $user->tieneModulo('liquidaciones');
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery()
+            ->with(['empresa', 'vehiculo', 'conductor']);
+
+        $user = \Filament\Facades\Filament::auth()->user();
+        if ($user && !$user->esSistemas()) {
+            $query->where('empresa_id', $user->empresa_id);
+        }
+
+        return $query;
     }
 
     public static function form(Form $form): Form
     {
+        $user = \Filament\Facades\Filament::auth()->user();
+
         return $form
             ->schema([
                 Forms\Components\Section::make('Periodo y Asignación')->schema([
+                    Forms\Components\Select::make('empresa_id')
+                        ->label('Empresa')
+                        ->relationship('empresa', 'razon_social')
+                        ->default(fn() => \Filament\Facades\Filament::auth()->user()?->empresa_id)
+                        ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->esSistemas())
+                        ->required(),
+                    Forms\Components\TextInput::make('correlativo')
+                        ->label('Código Correlativo')
+                        ->readOnly()
+                        ->placeholder('Se genera automáticamente al guardar (Ej: LEN-2026-09-0001)'),
                     Forms\Components\TextInput::make('nombre_periodo')
                         ->label('Nombre del Periodo (Automático)')
                         ->readOnly()
@@ -55,7 +83,11 @@ class LiquidacionOperativaResource extends Resource
                         ->live(onBlur: true)
                         ->afterStateUpdated(fn(Forms\Get $get, Forms\Set $set) => self::actualizarLiquidacion($get, $set)),
                     Forms\Components\Select::make('conductor_id')
-                        ->relationship('conductor', 'nombres_apellidos')
+                        ->relationship('conductor', 'nombres_apellidos', function (Builder $query) use ($user) {
+                            if ($user && !$user->esSistemas()) {
+                                $query->where('empresa_id', $user->empresa_id);
+                            }
+                        })
                         ->label('Conductor')
                         ->required()
                         ->live(onBlur: true)
@@ -69,7 +101,11 @@ class LiquidacionOperativaResource extends Resource
                             self::actualizarLiquidacion($get, $set);
                         }),
                     Forms\Components\Select::make('vehiculo_id')
-                        ->relationship('vehiculo', 'placa')
+                        ->relationship('vehiculo', 'placa', function (Builder $query) use ($user) {
+                            if ($user && !$user->esSistemas()) {
+                                $query->where('empresa_id', $user->empresa_id);
+                            }
+                        })
                         ->label('Vehículo')
                         ->required()
                         ->live(onBlur: true)
@@ -98,86 +134,60 @@ class LiquidacionOperativaResource extends Resource
                         ->numeric()->prefix('S/')->default(0)
                         ->live(onBlur: true)
                         ->afterStateUpdated(function (Forms\Get $get, Forms\Set $set, $state) {
-                            $bruto = floatval($state ?? 0);
-                            $adicional = round($bruto * 0.06, 2);
-                            $final = round($bruto + $adicional, 2);
+                            $ingresos = floatval($state ?? 0);
+                            $adicional = round($ingresos * 0.06, 2);
                             $set('monto_adicional', $adicional);
-                            $set('total_ingreso_final', $final);
-                            self::recalcularUtilidadNeta($get, $set);
+                            $set('total_ingreso_final', round($ingresos + $adicional, 2));
                         }),
                     Forms\Components\TextInput::make('monto_adicional')
-                        ->label('Adicional +6% (S/)')
-                        ->numeric()->prefix('S/')->default(0)
-                        ->live(onBlur: true)
-                        ->afterStateUpdated(function (Forms\Get $get, Forms\Set $set, $state) {
-                            $bruto = floatval($get('total_ingresos_vinaza_tn') ?? 0);
-                            $adicional = floatval($state ?? 0);
-                            $set('total_ingreso_final', round($bruto + $adicional, 2));
-                            self::recalcularUtilidadNeta($get, $set);
-                        }),
+                        ->label('Adicional (+6%)')
+                        ->numeric()->prefix('S/')->default(0)->readOnly(),
                     Forms\Components\TextInput::make('total_ingreso_final')
-                        ->label('PAGO FINAL INGRESO (Bruto + 6%)')
-                        ->numeric()->prefix('S/')->default(0)
-                        ->readOnly()
-                        ->extraInputAttributes(['class' => 'font-bold text-success-500']),
+                        ->label('Total Ingreso Final')
+                        ->numeric()->prefix('S/')->default(0)->readOnly(),
                 ])->columns(3),
 
-                Forms\Components\Section::make('Gastos Operativos y Viáticos')->schema([
+                Forms\Components\Section::make('Costos y Egresos Operativos')->schema([
                     Forms\Components\TextInput::make('total_pago_conductor')
-                        ->label('Pago a Conductor (S/)')
-                        ->numeric()->prefix('S/')->default(0)
-                        ->live(onBlur: true)
-                        ->afterStateUpdated(fn(Forms\Get $get, Forms\Set $set) => self::recalcularUtilidadNeta($get, $set)),
+                        ->label('Pago Conductor')
+                        ->numeric()->prefix('S/')->default(0)->readOnly(),
+                    Forms\Components\TextInput::make('total_costo_petroleo')
+                        ->label('Gasto Petróleo / Combustible')
+                        ->numeric()->prefix('S/')->default(0)->readOnly(),
+                    Forms\Components\TextInput::make('total_gastos_maestranza')
+                        ->label('Gastos Maestranza / Mantenimiento')
+                        ->numeric()->prefix('S/')->default(0)->readOnly(),
                     Forms\Components\TextInput::make('dias_viaticos')
-                        ->label('Días de Viáticos (S/ 30/día)')
+                        ->label('Días Viáticos')
                         ->numeric()->default(7)
                         ->live(onBlur: true)
                         ->afterStateUpdated(function (Forms\Get $get, Forms\Set $set, $state) {
-                            $dias = intval($state ?? 0);
+                            $dias = intval($state ?? 7);
                             $set('total_viaticos', round($dias * 30, 2));
-                            self::recalcularUtilidadNeta($get, $set);
                         }),
                     Forms\Components\TextInput::make('total_viaticos')
-                        ->label('Total Viáticos (S/)')
-                        ->numeric()->prefix('S/')->default(210)
-                        ->live(onBlur: true)
-                        ->afterStateUpdated(fn(Forms\Get $get, Forms\Set $set) => self::recalcularUtilidadNeta($get, $set)),
-                    Forms\Components\TextInput::make('total_costo_petroleo')
-                        ->label('Gasto Combustible (S/)')
-                        ->numeric()->prefix('S/')->default(0)
-                        ->live(onBlur: true)
-                        ->helperText('Calculado automáticamente. Puedes ajustarlo manualmente si el tanqueo se comparte con otra semana.')
-                        ->afterStateUpdated(fn(Forms\Get $get, Forms\Set $set) => self::recalcularUtilidadNeta($get, $set)),
-                    Forms\Components\TextInput::make('total_gastos_maestranza')
-                        ->label('Gastos Maestranza (S/)')
-                        ->numeric()->prefix('S/')->default(0)
-                        ->live(onBlur: true)
-                        ->afterStateUpdated(fn(Forms\Get $get, Forms\Set $set) => self::recalcularUtilidadNeta($get, $set)),
-                    Forms\Components\TextInput::make('utilidad_neta')
-                        ->label('SALDO TOTAL / UTILIDAD NETA (S/)')
-                        ->numeric()->prefix('S/')->default(0)
-                        ->readOnly()
-                        ->extraInputAttributes(['class' => 'font-bold text-primary-500']),
+                        ->label('Total Viáticos (S/ 30/día)')
+                        ->numeric()->prefix('S/')->default(210)->readOnly(),
                 ])->columns(3),
 
-                Forms\Components\Section::make('Notas')->schema([
+                Forms\Components\Section::make('Resultado Final')->schema([
+                    Forms\Components\TextInput::make('utilidad_neta')
+                        ->label('Saldo / Utilidad Neta')
+                        ->numeric()->prefix('S/')->default(0)->readOnly(),
+                    Forms\Components\Select::make('estado')
+                        ->label('Estado de Liquidación')
+                        ->options([
+                            'B' => 'Borrador (Abierta a cambios)',
+                            'C' => 'Cerrada / Aprobada (Con candado)',
+                        ])
+                        ->default('B')
+                        ->required()
+                        ->helperText('Al colocar "Cerrada", se bloquearán los viajes y gastos asociados contra ediciones.'),
                     Forms\Components\Textarea::make('notas_recordatorio_rojo')
-                        ->label('Observaciones o Retenciones')
+                        ->label('Observaciones / Notas')
                         ->columnSpanFull(),
-                ]),
+                ])->columns(2),
             ]);
-    }
-
-    public static function recalcularUtilidadNeta(Forms\Get $get, Forms\Set $set): void
-    {
-        $ingresoFinal = floatval($get('total_ingreso_final') ?? 0);
-        $pagoConductor = floatval($get('total_pago_conductor') ?? 0);
-        $gastoCombustible = floatval($get('total_costo_petroleo') ?? 0);
-        $gastoMaestranza = floatval($get('total_gastos_maestranza') ?? 0);
-        $totalViaticos = floatval($get('total_viaticos') ?? 0);
-
-        $utilidadNeta = $ingresoFinal - ($pagoConductor + $gastoCombustible + $gastoMaestranza + $totalViaticos);
-        $set('utilidad_neta', round($utilidadNeta, 2));
     }
 
     public static function actualizarLiquidacion(Forms\Get $get, Forms\Set $set): void
@@ -188,26 +198,26 @@ class LiquidacionOperativaResource extends Resource
         $vehiculoId = $get('vehiculo_id');
 
         if ($fechaInicio && $fechaFin) {
-            $set('nombre_periodo', 'Liquidación ' . \Carbon\Carbon::parse($fechaInicio)->format('d/m/Y') . ' al ' . \Carbon\Carbon::parse($fechaFin)->format('d/m/Y'));
+            $carbonInicio = \Carbon\Carbon::parse($fechaInicio);
+            $carbonFin = \Carbon\Carbon::parse($fechaFin);
+            $set('nombre_periodo', 'SEMANA DEL ' . $carbonInicio->format('d/m/Y') . ' AL ' . $carbonFin->format('d/m/Y'));
         }
 
         if ($fechaInicio && $fechaFin && $conductorId && $vehiculoId) {
             $viajes = \App\Models\Viaje::where('conductor_id', $conductorId)
-                ->whereBetween('fecha_hora_ingreso', [$fechaInicio . ' 00:00:00', $fechaFin . ' 23:59:59'])
+                ->whereBetween('fecha_salida', [$fechaInicio . ' 00:00:00', $fechaFin . ' 23:59:59'])
                 ->get();
 
             $totalViajes = $viajes->count();
-            $totalPesoNetoKg = $viajes->sum('peso_neto_kg');
-            $totalToneladas = $totalPesoNetoKg / 1000;
+            $totalToneladas = $viajes->sum('peso_neto') / 1000;
 
-            // Conteo por día de la semana (Lunes a Viernes vs Sábado y Domingo)
             $viajesLunVie = 0;
             $viajesSabDom = 0;
 
             foreach ($viajes as $viaje) {
-                $fecha = $viaje->fecha_hora_ingreso ? \Carbon\Carbon::parse($viaje->fecha_hora_ingreso) : $viaje->created_at;
-                if ($fecha) {
-                    $dia = $fecha->dayOfWeek; // 0 = Domingo, 1 = Lunes, ..., 6 = Sábado
+                if ($viaje->fecha_salida) {
+                    $fecha = \Carbon\Carbon::parse($viaje->fecha_salida);
+                    $dia = $fecha->dayOfWeek;
                     if (in_array($dia, [1, 2, 3, 4, 5])) {
                         $viajesLunVie++;
                     } elseif (in_array($dia, [0, 6])) {
@@ -216,10 +226,8 @@ class LiquidacionOperativaResource extends Resource
                 }
             }
 
-            // Pago al conductor: S/ 15 Lun-Vie, S/ 20 Sáb-Dom
             $pagoConductor = ($viajesLunVie * 15) + ($viajesSabDom * 20);
 
-            // Tarifa por Tonelada de Cartavio (obtenida dinámicamente de la tabla precio_cartavios)
             $tarifaCartavio = \App\Models\PrecioCartavio::where('fecha_inicio_vigencia', '<=', $fechaFin)
                 ->where(function ($q) use ($fechaInicio) {
                     $q->whereNull('fecha_fin_vigencia')
@@ -231,28 +239,23 @@ class LiquidacionOperativaResource extends Resource
                 ?? 0;
 
             $ingresosBrutos = $totalToneladas * (float) $tarifaCartavio;
-            $montoAdicional = round($ingresosBrutos * 0.06, 2); // 6% adicional
+            $montoAdicional = round($ingresosBrutos * 0.06, 2);
             $totalIngresoFinal = round($ingresosBrutos + $montoAdicional, 2);
 
-            // Viáticos (S/ 30 por día - por defecto 7 días)
             $diasViaticos = $get('dias_viaticos') ? intval($get('dias_viaticos')) : 7;
             $totalViaticos = round($diasViaticos * 30, 2);
 
-            // Recalcular prorrateo para asegurar números exactos al milímetro
             app(\App\Services\ProrrateoCombustibleService::class)->recalcularPorConductor($conductorId);
 
-            // Recargar viajes con sus costos de combustible asignados por viaje (Kardex)
             $viajes = \App\Models\Viaje::where('conductor_id', $conductorId)
-                ->whereBetween('fecha_hora_ingreso', [$fechaInicio . ' 00:00:00', $fechaFin . ' 23:59:59'])
+                ->whereBetween('fecha_salida', [$fechaInicio . ' 00:00:00', $fechaFin . ' 23:59:59'])
                 ->get();
 
-            // Gasto de Combustible: Suma del costo de combustible asignado a cada viaje del periodo
-            $gastoCombustible = $viajes->sum('costo_combustible_asignado');
+            $gastoCombustible = $viajes->sum('costo_estimado_combustible') ?? 0;
 
-            // Gastos de Maestranza del periodo
             $gastoMaestranza = \App\Models\GastoMaestranza::where('vehiculo_id', $vehiculoId)
                 ->whereBetween('fecha_gasto', [$fechaInicio, $fechaFin])
-                ->sum('costo_total_soles');
+                ->sum('costo');
 
             $utilidadNeta = $totalIngresoFinal - ($pagoConductor + $gastoCombustible + $gastoMaestranza + $totalViaticos);
 
@@ -276,24 +279,85 @@ class LiquidacionOperativaResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('nombre_periodo')->searchable(),
+                Tables\Columns\TextColumn::make('correlativo')
+                    ->label('Correlativo')
+                    ->badge()
+                    ->color('primary')
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('empresa.prefijo_codigo')
+                    ->label('Empresa')
+                    ->badge()
+                    ->color('info')
+                    ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->esSistemas()),
+                Tables\Columns\TextColumn::make('nombre_periodo')->label('Periodo')->searchable(),
                 Tables\Columns\TextColumn::make('vehiculo.placa')->label('Placa'),
                 Tables\Columns\TextColumn::make('total_viajes')->label('Viajes'),
                 Tables\Columns\TextColumn::make('total_toneladas')->label('Total Toneladas')->suffix(' TN')->numeric(decimalPlaces: 2),
                 Tables\Columns\TextColumn::make('total_ingreso_final')->money('PEN')->label('Ingreso Final (+6%)'),
-                Tables\Columns\TextColumn::make('total_viaticos')->money('PEN')->label('Viáticos'),
-                Tables\Columns\TextColumn::make('total_costo_petroleo')->money('PEN')->label('Combustible'),
                 Tables\Columns\TextColumn::make('utilidad_neta')->money('PEN')->label('Saldo / Utilidad Neta')->sortable(),
+                Tables\Columns\BadgeColumn::make('estado')
+                    ->label('Estado')
+                    ->formatStateUsing(fn(string $state): string => match ($state) {
+                        'B' => 'Borrador (Abierta)',
+                        'C' => 'Cerrada (Bloqueada)',
+                        default => $state,
+                    })
+                    ->colors([
+                        'warning' => 'B',
+                        'success' => 'C',
+                    ]),
             ])
-            ->actions([Tables\Actions\EditAction::make()])
-            ->bulkActions([Tables\Actions\DeleteBulkAction::make()]);
-    }
-
-    public static function getRelations(): array
-    {
-        return [
-            //
-        ];
+            ->filters([
+                Tables\Filters\SelectFilter::make('empresa_id')
+                    ->label('Filtrar por Empresa')
+                    ->relationship('empresa', 'razon_social')
+                    ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->esSistemas()),
+                Tables\Filters\SelectFilter::make('estado')
+                    ->options([
+                        'B' => 'Borrador',
+                        'C' => 'Cerrada',
+                    ]),
+            ])
+            ->actions([
+                Tables\Actions\EditAction::make()
+                    ->hidden(fn(LiquidacionOperativa $record) => $record->estaBloqueada()),
+                Tables\Actions\Action::make('cerrar_liquidacion')
+                    ->label('Cerrar')
+                    ->icon('heroicon-s-lock-closed')
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->modalHeading('¿Cerrar y Bloquear Liquidación?')
+                    ->modalDescription('Una vez cerrada, los viajes y gastos vinculados quedarán protegidos con candado contra alteraciones.')
+                    ->visible(fn(LiquidacionOperativa $record) => !$record->estaBloqueada())
+                    ->action(function (LiquidacionOperativa $record) {
+                        $record->update(['estado' => 'C']);
+                        // Asociar liquidacion_id a los viajes de ese periodo
+                        \App\Models\Viaje::where('conductor_id', $record->conductor_id)
+                            ->whereBetween('fecha_salida', [$record->fecha_inicio_corte . ' 00:00:00', $record->fecha_fin_corte . ' 23:59:59'])
+                            ->update(['liquidacion_id' => $record->id]);
+                    }),
+                Tables\Actions\Action::make('reabrir_liquidacion')
+                    ->label('Reabrir')
+                    ->icon('heroicon-s-lock-open')
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->modalHeading('¿Reabrir Liquidación?')
+                    ->modalDescription('Se desbloqueará la edición de viajes y gastos para realizar ajustes.')
+                    ->visible(fn(LiquidacionOperativa $record) => $record->estaBloqueada() && (\Filament\Facades\Filament::auth()->user()?->esSistemas() || \Filament\Facades\Filament::auth()->user()?->tienePermiso('liquidaciones.cerrar')))
+                    ->action(function (LiquidacionOperativa $record) {
+                        $record->update(['estado' => 'B']);
+                    }),
+                Tables\Actions\Action::make('eliminar_suave')
+                    ->label('Eliminar')
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->hidden(fn(LiquidacionOperativa $record) => $record->estaBloqueada())
+                    ->action(function (LiquidacionOperativa $record) {
+                        $record->update(['estado' => '*']);
+                    }),
+            ])
+            ->bulkActions([]);
     }
 
     public static function getPages(): array

@@ -2,22 +2,32 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Cisterna extends Model
 {
     use HasFactory;
 
-    protected $fillable = [
-        'vehiculo_id',
-        'placa',
-        'estado_operativo',
-    ];
+    protected $guarded = [];
 
-    // Una cisterna pertenece a un vehículo tracto
-    public function vehiculo()
+    protected static function booted(): void
     {
-        return $this->belongsTo(Vehiculo::class);
+        static::addGlobalScope('no_eliminados', function (Builder $builder) {
+            $builder->where('estado', '!=', '*');
+        });
+
+        static::creating(function (Cisterna $item) {
+            if (empty($item->empresa_id)) {
+                $item->empresa_id = auth()->user()?->empresa_id ?? 1;
+            }
+        });
+    }
+
+    public function empresa(): BelongsTo
+    {
+        return $this->belongsTo(Empresa::class);
     }
 }

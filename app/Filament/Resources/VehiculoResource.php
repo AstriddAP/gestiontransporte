@@ -2,8 +2,9 @@
 
 namespace App\Filament\Resources;
 
+use App\Models\User;
+
 use App\Filament\Resources\VehiculoResource\Pages;
-use App\Filament\Resources\VehiculoResource\RelationManagers;
 use App\Models\Vehiculo;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -11,7 +12,6 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class VehiculoResource extends Resource
 {
@@ -27,24 +27,53 @@ class VehiculoResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()->conductor === null;
+        $user = \Filament\Facades\Filament::auth()->user();
+        if (!$user) return false;
+        if ($user->conductor !== null) return false;
+        return $user->esSistemas() || $user->tieneModulo('vehiculos');
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery()->with(['empresa']);
+        $user = \Filament\Facades\Filament::auth()->user();
+        if ($user && !$user->esSistemas()) {
+            $query->where('empresa_id', $user->empresa_id);
+        }
+        return $query;
     }
 
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
+                Forms\Components\Select::make('empresa_id')
+                    ->label('Empresa')
+                    ->relationship('empresa', 'razon_social')
+                    ->default(fn() => \Filament\Facades\Filament::auth()->user()?->empresa_id)
+                    ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->esSistemas())
+                    ->required(),
                 Forms\Components\TextInput::make('placa')
+                    ->label('Placa')
                     ->required()
-                    ->maxLength(255),
+                    ->maxLength(10)
+                    ->unique(ignoreRecord: true),
+                Forms\Components\TextInput::make('marca')
+                    ->label('Marca')
+                    ->maxLength(50),
                 Forms\Components\TextInput::make('modelo')
-                    ->maxLength(255),
-                Forms\Components\Select::make('estado_operativo')
+                    ->label('Modelo')
+                    ->maxLength(50),
+                Forms\Components\TextInput::make('anio_fabricacion')
+                    ->label('Año Fabricación')
+                    ->numeric(),
+                Forms\Components\Select::make('estado')
+                    ->label('Estado')
                     ->options([
-                        'Activo' => 'Activo',
-                        'Inactivo' => 'Inactivo',
+                        'A' => 'Activo',
+                        'I' => 'Inactivo',
                     ])
-                    ->default('Activo')
+                    ->default('A')
                     ->required(),
             ]);
     }
@@ -53,29 +82,41 @@ class VehiculoResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('placa')->searchable(),
-                Tables\Columns\TextColumn::make('modelo')->searchable(),
-                Tables\Columns\TextColumn::make('estado_operativo'),
-                Tables\Columns\TextColumn::make('created_at')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('empresa.prefijo_codigo')
+                    ->label('Empresa')
+                    ->badge()
+                    ->color('primary')
+                    ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->esSistemas()),
+                Tables\Columns\TextColumn::make('placa')->label('Placa')->searchable(),
+                Tables\Columns\TextColumn::make('marca')->label('Marca')->searchable(),
+                Tables\Columns\TextColumn::make('modelo')->label('Modelo')->searchable(),
+                Tables\Columns\BadgeColumn::make('estado')
+                    ->label('Estado')
+                    ->formatStateUsing(fn(string $state): string => match ($state) {
+                        'A' => 'Activo',
+                        'I' => 'Inactivo',
+                        default => $state,
+                    })
+                    ->colors([
+                        'success' => 'A',
+                        'danger' => 'I',
+                    ]),
             ])
             ->filters([
-                //
+                Tables\Filters\SelectFilter::make('empresa_id')
+                    ->label('Filtrar por Empresa')
+                    ->relationship('empresa', 'razon_social')
+                    ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->esSistemas()),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
-            ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
+                Tables\Actions\Action::make('eliminar_suave')
+                    ->label('Eliminar')
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->action(fn(Vehiculo $record) => $record->update(['estado' => '*'])),
             ]);
-    }
-
-    public static function getRelations(): array
-    {
-        return [
-            //
-        ];
     }
 
     public static function getPages(): array

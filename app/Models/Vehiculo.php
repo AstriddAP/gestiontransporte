@@ -2,28 +2,53 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Vehiculo extends Model
 {
     use HasFactory;
 
-    protected $fillable = [
-        'placa',
-        'modelo',
-        'estado_operativo',
-    ];
+    protected $guarded = [];
 
-    // Un vehículo puede tener varias cisternas a lo largo del tiempo
-    public function cisternas()
+    protected static function booted(): void
     {
-        return $this->hasMany(Cisterna::class);
+        static::addGlobalScope('no_eliminados', function (Builder $builder) {
+            $builder->where('estado', '!=', '*');
+        });
+
+        static::creating(function (Vehiculo $vehiculo) {
+            if (empty($vehiculo->empresa_id)) {
+                $vehiculo->empresa_id = auth()->user()?->empresa_id ?? 1;
+            }
+        });
     }
 
-    // Un vehículo puede ser manejado por varios conductores (turnos o cambios)
-    public function conductores()
+    public function empresa(): BelongsTo
     {
-        return $this->hasMany(Conductor::class);
+        return $this->belongsTo(Empresa::class);
+    }
+
+    public function cisterna(): BelongsTo
+    {
+        return $this->belongsTo(Cisterna::class);
+    }
+
+    public function conductor(): BelongsTo
+    {
+        return $this->belongsTo(Conductor::class);
+    }
+
+    public function abastecimientos(): HasMany
+    {
+        return $this->hasMany(AbastecimientoPetroleo::class);
+    }
+
+    public function gastosMaestranza(): HasMany
+    {
+        return $this->hasMany(GastoMaestranza::class);
     }
 }

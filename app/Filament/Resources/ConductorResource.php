@@ -2,8 +2,9 @@
 
 namespace App\Filament\Resources;
 
+use App\Models\User;
+
 use App\Filament\Resources\ConductorResource\Pages;
-use App\Filament\Resources\ConductorResource\RelationManagers;
 use App\Models\Conductor;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -11,7 +12,6 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class ConductorResource extends Resource
 {
@@ -27,49 +27,64 @@ class ConductorResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()->conductor === null;
+        $user = \Filament\Facades\Filament::auth()->user();
+        if (!$user) return false;
+        if ($user->conductor !== null) return false;
+        return $user->esSistemas() || $user->tieneModulo('conductores');
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery()->with(['empresa', 'user']);
+        $user = \Filament\Facades\Filament::auth()->user();
+        if ($user && !$user->esSistemas()) {
+            $query->where('empresa_id', $user->empresa_id);
+        }
+        return $query;
     }
 
     public static function form(Form $form): Form
     {
+        $user = \Filament\Facades\Filament::auth()->user();
+
         return $form
             ->schema([
-                Forms\Components\TextInput::make('dni')
-                    ->required()
-                    ->maxLength(8),
-                Forms\Components\TextInput::make('nombres_apellidos')
-                    ->required()
-                    ->maxLength(255),
-                Forms\Components\Select::make('user_id')
-                    ->relationship('user', 'name')
-                    ->label('Cuenta de Acceso (Usuario)')
-                    ->searchable()
-                    ->preload()
-                    ->createOptionForm([
-                        Forms\Components\TextInput::make('name')
-                            ->label('Nombre de usuario')
-                            ->required(),
-                        Forms\Components\TextInput::make('email')
-                            ->label('Correo Electrónico')
-                            ->email()
-                            ->required()
-                            ->unique('users', 'email'),
-                        Forms\Components\TextInput::make('password')
-                            ->label('Contraseña')
-                            ->password()
-                            ->dehydrateStateUsing(fn($state) => \Illuminate\Support\Facades\Hash::make($state))
-                            ->required(),
-                    ])
+                Forms\Components\Select::make('empresa_id')
+                    ->label('Empresa')
+                    ->relationship('empresa', 'razon_social')
+                    ->default(fn() => \Filament\Facades\Filament::auth()->user()?->empresa_id)
+                    ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->esSistemas())
                     ->required(),
-                Forms\Components\Select::make('vehiculo_id')
-                    ->relationship('vehiculo', 'placa')
-                    ->label('Vehículo Fijo Asignado'),
+                Forms\Components\TextInput::make('dni')
+                    ->label('DNI')
+                    ->required()
+                    ->length(8)
+                    ->unique(ignoreRecord: true),
+                Forms\Components\TextInput::make('nombres')
+                    ->label('Nombres')
+                    ->required()
+                    ->maxLength(100),
+                Forms\Components\TextInput::make('apellidos')
+                    ->label('Apellidos')
+                    ->required()
+                    ->maxLength(100),
+                Forms\Components\TextInput::make('telefono')
+                    ->label('Teléfono')
+                    ->tel()
+                    ->maxLength(20),
+                Forms\Components\TextInput::make('numero_licencia')
+                    ->label('N° Licencia de Conducir')
+                    ->maxLength(20),
+                Forms\Components\TextInput::make('categoria_licencia')
+                    ->label('Categoría de Licencia')
+                    ->maxLength(10),
                 Forms\Components\Select::make('estado')
+                    ->label('Estado')
                     ->options([
-                        'Activo' => 'Activo',
-                        'Inactivo' => 'Inactivo',
+                        'A' => 'Activo',
+                        'I' => 'Inactivo',
                     ])
-                    ->default('Activo')
+                    ->default('A')
                     ->required(),
             ]);
     }
@@ -78,29 +93,43 @@ class ConductorResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('dni')->searchable(),
-                Tables\Columns\TextColumn::make('nombres_apellidos')->searchable(),
-                Tables\Columns\TextColumn::make('vehiculo.placa')->label('Unidad Asignada'),
-                Tables\Columns\TextColumn::make('estado'),
+                Tables\Columns\TextColumn::make('empresa.prefijo_codigo')
+                    ->label('Empresa')
+                    ->badge()
+                    ->color('primary')
+                    ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->esSistemas()),
+                Tables\Columns\TextColumn::make('dni')->label('DNI')->searchable(),
+                Tables\Columns\TextColumn::make('nombres')->label('Nombres')->searchable(),
+                Tables\Columns\TextColumn::make('apellidos')->label('Apellidos')->searchable(),
+                Tables\Columns\TextColumn::make('telefono')->label('Teléfono'),
+                Tables\Columns\TextColumn::make('numero_licencia')->label('Licencia'),
+                Tables\Columns\BadgeColumn::make('estado')
+                    ->label('Estado')
+                    ->formatStateUsing(fn(string $state): string => match ($state) {
+                        'A' => 'Activo',
+                        'I' => 'Inactivo',
+                        default => $state,
+                    })
+                    ->colors([
+                        'success' => 'A',
+                        'danger' => 'I',
+                    ]),
             ])
             ->filters([
-                //
+                Tables\Filters\SelectFilter::make('empresa_id')
+                    ->label('Filtrar por Empresa')
+                    ->relationship('empresa', 'razon_social')
+                    ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->esSistemas()),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
-            ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
+                Tables\Actions\Action::make('eliminar_suave')
+                    ->label('Eliminar')
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->action(fn(Conductor $record) => $record->update(['estado' => '*'])),
             ]);
-    }
-
-    public static function getRelations(): array
-    {
-        return [
-            //
-        ];
     }
 
     public static function getPages(): array
