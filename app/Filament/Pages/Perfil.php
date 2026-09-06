@@ -10,7 +10,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Hash;
 
-class Configuracion extends Page
+class Perfil extends Page
 {
     protected static ?string $navigationIcon = 'heroicon-o-user-circle';
 
@@ -20,7 +20,7 @@ class Configuracion extends Page
 
     protected static ?string $slug = 'perfil';
 
-    protected static string $view = 'filament.pages.configuracion';
+    protected static string $view = 'filament.pages.perfil';
 
     public static function canAccess(): bool
     {

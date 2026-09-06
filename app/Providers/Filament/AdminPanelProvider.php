@@ -30,7 +30,7 @@ class AdminPanelProvider extends PanelProvider
             ->userMenuItems([
                 'profile' => \Filament\Navigation\MenuItem::make()
                     ->label('Mi Perfil')
-                    ->url(fn (): string => \App\Filament\Pages\Configuracion::getUrl())
+                    ->url(fn (): string => \App\Filament\Pages\Perfil::getUrl())
                     ->icon('heroicon-o-user-circle'),
             ])
             ->colors([
