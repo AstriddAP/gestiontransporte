@@ -24,6 +24,13 @@ class User extends Authenticatable
         'estado',
     ];
 
+    protected static function booted(): void
+    {
+        static::addGlobalScope('no_eliminados', function (\Illuminate\Database\Eloquent\Builder $builder) {
+            $builder->where('estado', '!=', '*');
+        });
+    }
+
     protected $hidden = [
         'password',
         'remember_token',

@@ -18,6 +18,13 @@ class Permiso extends Model
         'estado',
     ];
 
+    protected static function booted(): void
+    {
+        static::addGlobalScope('no_eliminados', function (\Illuminate\Database\Eloquent\Builder $builder) {
+            $builder->where('estado', '!=', '*');
+        });
+    }
+
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'usuario_permiso', 'permiso_id', 'user_id');

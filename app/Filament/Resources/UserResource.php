@@ -35,6 +35,12 @@ class UserResource extends Resource
         return auth()->user()?->esSistemas() ?? false;
     }
 
+    public static function canDelete($record): bool
+    {
+        return false;
+    }
+
+
     public static function form(Form $form): Form
     {
         return $form

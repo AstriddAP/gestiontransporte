@@ -19,6 +19,13 @@ class Empresa extends Model
         'estado',
     ];
 
+    protected static function booted(): void
+    {
+        static::addGlobalScope('no_eliminados', function (\Illuminate\Database\Eloquent\Builder $builder) {
+            $builder->where('estado', '!=', '*');
+        });
+    }
+
     public function users(): HasMany
     {
         return $this->hasMany(User::class);

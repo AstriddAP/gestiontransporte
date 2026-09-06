@@ -31,6 +31,11 @@ class ModuloResource extends Resource
         return auth()->user()?->esSistemas() ?? false;
     }
 
+    public static function canDelete($record): bool
+    {
+        return false;
+    }
+
     public static function form(Form $form): Form
     {
         return $form
@@ -64,7 +69,6 @@ class ModuloResource extends Resource
                         ->multiple()
                         ->preload()
                         ->searchable()
-                        ->helperText('Asigna qué usuarios tendrán visible este módulo.'),
                 ])->columns(2),
             ]);
     }
@@ -96,12 +100,9 @@ class ModuloResource extends Resource
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
+                // Sin eliminación masiva
             ]);
     }
 

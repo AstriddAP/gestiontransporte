@@ -31,6 +31,11 @@ class PermisoResource extends Resource
         return auth()->user()?->esSistemas() ?? false;
     }
 
+    public static function canDelete($record): bool
+    {
+        return false;
+    }
+
     public static function form(Form $form): Form
     {
         return $form
@@ -96,12 +101,9 @@ class PermisoResource extends Resource
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
+                // Sin eliminación masiva
             ]);
     }
 
