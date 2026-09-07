@@ -40,7 +40,7 @@ class ConductorResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery()->with(['empresa', 'user']);
+        $query = parent::getEloquentQuery()->with(['empresa', 'user', 'vehiculo']);
         $user = \Filament\Facades\Filament::auth()->user();
         if ($user && !$user->esSistemas()) {
             $query->where('empresa_id', $user->empresa_id);
@@ -73,13 +73,17 @@ class ConductorResource extends Resource
                     ->label('Apellidos')
                     ->required()
                     ->maxLength(100),
-                Forms\Components\TextInput::make('telefono')
-                    ->label('Teléfono')
-                    ->tel()
-                    ->maxLength(20),
-                Forms\Components\TextInput::make('categoria_licencia')
-                    ->label('Categoría de Licencia')
-                    ->maxLength(10),
+                Forms\Components\Select::make('vehiculo_id')
+                    ->label('Vehículo Asignado')
+                    ->relationship('vehiculo', 'placa', function (Builder $query) {
+                        $user = \Filament\Facades\Filament::auth()->user();
+                        if ($user && !$user->esSistemas()) {
+                            $query->where('empresa_id', $user->empresa_id);
+                        }
+                    })
+                    ->searchable()
+                    ->preload()
+                    ->nullable(),
                 Forms\Components\Select::make('estado')
                     ->label('Estado')
                     ->options([
@@ -106,8 +110,12 @@ class ConductorResource extends Resource
                 Tables\Columns\TextColumn::make('dni')->label('DNI')->searchable(),
                 Tables\Columns\TextColumn::make('nombres')->label('Nombres')->searchable(),
                 Tables\Columns\TextColumn::make('apellidos')->label('Apellidos')->searchable(),
-                Tables\Columns\TextColumn::make('telefono')->label('Teléfono'),
-                Tables\Columns\TextColumn::make('numero_licencia')->label('Licencia'),
+                Tables\Columns\TextColumn::make('vehiculo.placa')
+                    ->label('Vehículo Asignado')
+                    ->badge()
+                    ->color('info')
+                    ->placeholder('Sin vehículo')
+                    ->searchable(),
                 Tables\Columns\IconColumn::make('tiene_acceso')
                     ->label('Acceso App')
                     ->boolean()
