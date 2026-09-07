@@ -25,6 +25,8 @@ class GastoMaestranzaResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Gastos de Maestranza';
 
+    protected static ?int $navigationSort = 4;
+
     public static function canViewAny(): bool
     {
         return ! (auth()->user()?->esConductor() ?? false);

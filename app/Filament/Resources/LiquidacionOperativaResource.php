@@ -25,6 +25,8 @@ class LiquidacionOperativaResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Liquidaciones Operativas';
 
+    protected static ?int $navigationSort = 7;
+
     public static function canViewAny(): bool
     {
         $user = \Filament\Facades\Filament::auth()->user();

@@ -25,6 +25,8 @@ class CisternaResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Cisternas';
 
+    protected static ?int $navigationSort = 1;
+
     public static function canViewAny(): bool
     {
         return ! (auth()->user()?->esConductor() ?? false);

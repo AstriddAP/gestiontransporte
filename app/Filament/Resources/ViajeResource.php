@@ -25,6 +25,8 @@ class ViajeResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Viajes';
 
+    protected static ?int $navigationSort = 6;
+
     public static function canViewAny(): bool
     {
         $user = auth()->user();

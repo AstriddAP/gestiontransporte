@@ -25,6 +25,8 @@ class ConductorResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Conductores';
 
+    protected static ?int $navigationSort = 3;
+
     public static function canDelete($record): bool
     {
         return false;

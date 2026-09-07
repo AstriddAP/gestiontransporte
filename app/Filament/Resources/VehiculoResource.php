@@ -25,6 +25,8 @@ class VehiculoResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Vehículos';
 
+    protected static ?int $navigationSort = 2;
+
     public static function canViewAny(): bool
     {
         $user = \Filament\Facades\Filament::auth()->user();
