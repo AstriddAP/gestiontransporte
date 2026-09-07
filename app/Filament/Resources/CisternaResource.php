@@ -50,17 +50,6 @@ class CisternaResource extends Resource
                     ->required()
                     ->maxLength(10)
                     ->unique(ignoreRecord: true),
-                Forms\Components\TextInput::make('marca')
-                    ->label('Marca')
-                    ->maxLength(50),
-                Forms\Components\TextInput::make('capacidad_galones')
-                    ->label('Capacidad (Galones)')
-                    ->numeric(),
-                Forms\Components\TextInput::make('compartimentos')
-                    ->label('N° Compartimentos')
-                    ->numeric()
-                    ->default(1)
-                    ->required(),
                 Forms\Components\Select::make('estado')
                     ->label('Estado')
                     ->options([
@@ -85,9 +74,6 @@ class CisternaResource extends Resource
                     ->color('primary')
                     ->visible(fn() => auth()->user()?->esSistemas()),
                 Tables\Columns\TextColumn::make('placa')->label('Placa Cisterna')->searchable(),
-                Tables\Columns\TextColumn::make('marca')->label('Marca')->searchable(),
-                Tables\Columns\TextColumn::make('capacidad_galones')->label('Capacidad (Gls)')->numeric(),
-                Tables\Columns\TextColumn::make('compartimentos')->label('Compartimentos'),
                 Tables\Columns\TextColumn::make('estado')
                     ->label('Estado')
                     ->formatStateUsing(fn(string $state): string => match ($state) {
