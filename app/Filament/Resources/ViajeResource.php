@@ -93,7 +93,7 @@ class ViajeResource extends Resource
                             ->required(),
 
                         Forms\Components\TextInput::make('campo_destino')
-                            ->label('Campo / Destino')
+                            ->label('Campo')
                             ->placeholder('Ej: Moncada 1')
                             ->maxLength(255),
                     ])->columns(2),
@@ -102,6 +102,7 @@ class ViajeResource extends Resource
                         Forms\Components\DateTimePicker::make('fecha_hora_ingreso')
                             ->label('Fecha/Hora Ingreso')
                             ->seconds(false),
+
                         Forms\Components\TextInput::make('peso_ingreso_kg')
                             ->label('Peso Ingreso / Tara (kg)')
                             ->numeric()
@@ -111,6 +112,7 @@ class ViajeResource extends Resource
                         Forms\Components\DateTimePicker::make('fecha_hora_salida')
                             ->label('Fecha/Hora Salida')
                             ->seconds(false),
+
                         Forms\Components\TextInput::make('peso_salida_kg')
                             ->label('Peso Salida / Bruto (kg)')
                             ->numeric()
@@ -182,11 +184,7 @@ class ViajeResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('peso_neto_kg')
                     ->label('Peso Neto (kg)')
-                    ->numeric()
-                    ->sortable(),
-                Tables\Columns\TextColumn::make('costo_combustible_asignado')
-                    ->label('Combustible (S/)')
-                    ->money('PEN')
+                    ->numeric(decimalPlaces: 3)
                     ->sortable(),
                 Tables\Columns\IconColumn::make('esta_bloqueado')
                     ->label('Bloqueado')

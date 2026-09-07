@@ -217,18 +217,18 @@ class LiquidacionOperativaResource extends Resource
 
         if ($fechaInicio && $fechaFin && $conductorId && $vehiculoId) {
             $viajes = \App\Models\Viaje::where('conductor_id', $conductorId)
-                ->whereBetween('fecha_salida', [$fechaInicio . ' 00:00:00', $fechaFin . ' 23:59:59'])
+                ->whereBetween('fecha_hora_salida', [$fechaInicio . ' 00:00:00', $fechaFin . ' 23:59:59'])
                 ->get();
 
             $totalViajes = $viajes->count();
-            $totalToneladas = $viajes->sum('peso_neto') / 1000;
+            $totalToneladas = $viajes->sum('peso_neto_kg') / 1000;
 
             $viajesLunVie = 0;
             $viajesSabDom = 0;
 
             foreach ($viajes as $viaje) {
-                if ($viaje->fecha_salida) {
-                    $fecha = \Carbon\Carbon::parse($viaje->fecha_salida);
+                if ($viaje->fecha_hora_salida) {
+                    $fecha = \Carbon\Carbon::parse($viaje->fecha_hora_salida);
                     $dia = $fecha->dayOfWeek;
                     if (in_array($dia, [1, 2, 3, 4, 5])) {
                         $viajesLunVie++;

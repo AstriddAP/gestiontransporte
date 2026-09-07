@@ -51,7 +51,6 @@ class ConductorViajeResource extends Resource
                         Forms\Components\FileUpload::make('foto_ticket_path')
                             ->label(fn(string $operation) => $operation === 'create' ? 'Tomar Fotos / Subir Tickets' : 'Cambiar Foto de Ticket')
                             ->image()
-                            ->multiple(fn(string $operation) => $operation === 'create')
                             ->directory('tickets-balanza')
                             ->required(fn(string $operation) => $operation === 'create')
                             ->columnSpanFull(),
