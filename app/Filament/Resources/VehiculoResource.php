@@ -54,12 +54,12 @@ class VehiculoResource extends Resource
                     ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->esSistemas())
                     ->required(),
                 Forms\Components\TextInput::make('placa')
-                    ->label('Placa (Tracto)')
+                    ->label('Placa')
                     ->required()
                     ->maxLength(10)
                     ->unique(ignoreRecord: true),
                 Forms\Components\Select::make('cisterna_id')
-                    ->label('Cisterna Enganchada / Asignada')
+                    ->label('Cisterna Asignada')
                     ->relationship('cisterna', 'placa', function (Builder $query) {
                         $user = \Filament\Facades\Filament::auth()->user();
                         if ($user && !$user->esSistemas()) {
@@ -68,17 +68,7 @@ class VehiculoResource extends Resource
                     })
                     ->searchable()
                     ->preload()
-                    ->nullable()
-                    ->helperText('Opcional: Selecciona la cisterna que lleva enganchada este tractocamión.'),
-                Forms\Components\TextInput::make('marca')
-                    ->label('Marca')
-                    ->maxLength(50),
-                Forms\Components\TextInput::make('modelo')
-                    ->label('Modelo')
-                    ->maxLength(50),
-                Forms\Components\TextInput::make('anio_fabricacion')
-                    ->label('Año Fabricación')
-                    ->numeric(),
+                    ->nullable(),
                 Forms\Components\Select::make('estado')
                     ->label('Estado')
                     ->options([
@@ -109,8 +99,6 @@ class VehiculoResource extends Resource
                     ->color('info')
                     ->placeholder('Sin cisterna')
                     ->searchable(),
-                Tables\Columns\TextColumn::make('marca')->label('Marca')->searchable(),
-                Tables\Columns\TextColumn::make('modelo')->label('Modelo')->searchable(),
                 Tables\Columns\TextColumn::make('estado')
                     ->label('Estado')
                     ->formatStateUsing(fn(string $state): string => match ($state) {
