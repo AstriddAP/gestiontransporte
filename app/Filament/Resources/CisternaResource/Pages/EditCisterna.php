@@ -13,7 +13,15 @@ class EditCisterna extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make(),
+            Actions\Action::make('eliminar_suave')
+                ->label('Eliminar')
+                ->icon('heroicon-o-trash')
+                ->color('danger')
+                ->requiresConfirmation()
+                ->action(function () {
+                    $this->record->update(['estado' => '*']);
+                    $this->redirect($this->getResource()::getUrl('index'));
+                }),
         ];
     }
 

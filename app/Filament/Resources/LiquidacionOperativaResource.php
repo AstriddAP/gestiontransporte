@@ -33,6 +33,16 @@ class LiquidacionOperativaResource extends Resource
         return $user->esSistemas() || $user->tieneModulo('liquidaciones');
     }
 
+    public static function canCreate(): bool
+    {
+        return auth()->user()?->tienePermiso('liquidaciones.crear') ?? false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        return false;
+    }
+
     public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery()
@@ -333,7 +343,7 @@ class LiquidacionOperativaResource extends Resource
                     ->requiresConfirmation()
                     ->modalHeading('¿Cerrar y Bloquear Liquidación?')
                     ->modalDescription('Una vez cerrada, los viajes y gastos vinculados quedarán protegidos con candado contra alteraciones.')
-                    ->visible(fn(LiquidacionOperativa $record) => !$record->estaBloqueada())
+                    ->visible(fn(LiquidacionOperativa $record) => !$record->estaBloqueada() && (\Filament\Facades\Filament::auth()->user()?->tienePermiso('liquidaciones.cerrar') ?? false))
                     ->action(function (LiquidacionOperativa $record) {
                         $record->update(['estado' => 'C']);
                         // Asociar liquidacion_id a los viajes de ese periodo
@@ -348,7 +358,7 @@ class LiquidacionOperativaResource extends Resource
                     ->requiresConfirmation()
                     ->modalHeading('¿Reabrir Liquidación?')
                     ->modalDescription('Se desbloqueará la edición de viajes y gastos para realizar ajustes.')
-                    ->visible(fn(LiquidacionOperativa $record) => $record->estaBloqueada() && (\Filament\Facades\Filament::auth()->user()?->esSistemas() || \Filament\Facades\Filament::auth()->user()?->tienePermiso('liquidaciones.cerrar')))
+                    ->visible(fn(LiquidacionOperativa $record) => $record->estaBloqueada() && (\Filament\Facades\Filament::auth()->user()?->tienePermiso('liquidaciones.cerrar') ?? false))
                     ->action(function (LiquidacionOperativa $record) {
                         $record->update(['estado' => 'B']);
                     }),
@@ -357,7 +367,7 @@ class LiquidacionOperativaResource extends Resource
                     ->icon('heroicon-o-trash')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->hidden(fn(LiquidacionOperativa $record) => $record->estaBloqueada())
+                    ->hidden(fn(LiquidacionOperativa $record) => $record->estaBloqueada() || !(\Filament\Facades\Filament::auth()->user()?->tienePermiso('liquidaciones.eliminar') ?? false))
                     ->action(function (LiquidacionOperativa $record) {
                         $record->update(['estado' => '*']);
                     }),

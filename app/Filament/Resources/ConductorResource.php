@@ -191,6 +191,7 @@ class ConductorResource extends Resource
                     ->icon('heroicon-o-trash')
                     ->color('danger')
                     ->requiresConfirmation()
+                    ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->tienePermiso('conductores.eliminar') ?? false)
                     ->action(fn(Conductor $record) => $record->update(['estado' => '*'])),
             ]);
     }

@@ -33,6 +33,25 @@ class ViajeResource extends Resource
         return $user->esSistemas() || $user->tieneModulo('viajes');
     }
 
+    public static function canCreate(): bool
+    {
+        return auth()->user()?->tienePermiso('viajes.crear') ?? false;
+    }
+
+    public static function canEdit($record): bool
+    {
+        if ($record->estaBloqueado()) {
+            return false;
+        }
+
+        return auth()->user()?->tienePermiso('viajes.editar') ?? false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        return false;
+    }
+
     public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery()
@@ -185,8 +204,7 @@ class ViajeResource extends Resource
                     ->visible(fn() => auth()->user()?->esSistemas()),
             ])
             ->actions([
-                Tables\Actions\EditAction::make()
-                    ->hidden(fn(Viaje $record) => $record->estaBloqueado()),
+                Tables\Actions\EditAction::make(),
                 Tables\Actions\Action::make('eliminar_suave')
                     ->label('Eliminar')
                     ->icon('heroicon-o-trash')
@@ -194,7 +212,7 @@ class ViajeResource extends Resource
                     ->requiresConfirmation()
                     ->modalHeading('¿Eliminar viaje?')
                     ->modalDescription('Este registro pasará al historial de auditoría y no se eliminará físicamente.')
-                    ->hidden(fn(Viaje $record) => $record->estaBloqueado())
+                    ->hidden(fn(Viaje $record) => $record->estaBloqueado() || !(auth()->user()?->tienePermiso('viajes.eliminar') ?? false))
                     ->action(function (Viaje $record) {
                         $record->update(['estado' => '*']);
                     }),

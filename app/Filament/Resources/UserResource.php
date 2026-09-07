@@ -80,6 +80,24 @@ class UserResource extends Resource
                         ->default('A')
                         ->required(),
                 ])->columns(2),
+
+                Forms\Components\Section::make('Módulos Habilitados')
+                    ->description('Selecciona qué módulos del menú lateral puede visualizar este usuario.')
+                    ->schema([
+                        Forms\Components\CheckboxList::make('modulos')
+                            ->relationship('modulos', 'nombre')
+                            ->columns(3)
+                            ->gridDirection('row'),
+                    ]),
+
+                Forms\Components\Section::make('Permisos de Acción')
+                    ->description('Acciones específicas que el usuario tiene autorización para realizar.')
+                    ->schema([
+                        Forms\Components\CheckboxList::make('permisos')
+                            ->relationship('permisos', 'nombre')
+                            ->columns(2)
+                            ->gridDirection('row'),
+                    ]),
             ]);
     }
 

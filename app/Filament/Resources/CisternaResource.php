@@ -30,24 +30,56 @@ class CisternaResource extends Resource
         return ! (auth()->user()?->esConductor() ?? false);
     }
 
+    public static function canDelete($record): bool
+    {
+        return false;
+    }
+
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
-                Forms\Components\Select::make('vehiculo_id')
-                    ->relationship('vehiculo', 'placa')
-                    ->label('Tracto Asignado')
+                Forms\Components\Select::make('empresa_id')
+                    ->label('Empresa')
+                    ->relationship('empresa', 'razon_social')
+                    ->default(fn() => auth()->user()?->empresa_id)
+                    ->visible(fn() => auth()->user()?->esSistemas())
                     ->required(),
+                Forms\Components\Select::make('vehiculo_id')
+                    ->label('Vehículo / Tracto Asignado')
+                    ->relationship('vehiculo', 'placa', function (Builder $query) {
+                        $user = auth()->user();
+                        if ($user && !$user->esSistemas()) {
+                            $query->where('empresa_id', $user->empresa_id);
+                        }
+                    })
+                    ->searchable()
+                    ->preload()
+                    ->nullable()
+                    ->helperText('Opcional: Selecciona el tractocamión asignado a esta cisterna.'),
                 Forms\Components\TextInput::make('placa')
                     ->label('Placa de la Cisterna')
                     ->required()
-                    ->maxLength(255),
-                Forms\Components\Select::make('estado_operativo')
+                    ->maxLength(10)
+                    ->unique(ignoreRecord: true),
+                Forms\Components\TextInput::make('marca')
+                    ->label('Marca')
+                    ->maxLength(50),
+                Forms\Components\TextInput::make('capacidad_galones')
+                    ->label('Capacidad (Galones)')
+                    ->numeric(),
+                Forms\Components\TextInput::make('compartimentos')
+                    ->label('N° Compartimentos')
+                    ->numeric()
+                    ->default(1)
+                    ->required(),
+                Forms\Components\Select::make('estado')
+                    ->label('Estado')
                     ->options([
-                        'Activo' => 'Activo',
-                        'Inactivo' => 'Inactivo',
+                        'A' => 'Activo',
+                        'I' => 'Inactivo',
                     ])
-                    ->default('Activo')
+                    ->default('A')
                     ->required(),
             ]);
     }
@@ -59,20 +91,47 @@ class CisternaResource extends Resource
                 Tables\Columns\TextColumn::make('rowIndex')
                     ->label('#')
                     ->rowIndex(),
-                Tables\Columns\TextColumn::make('vehiculo.placa')->label('Tracto')->searchable(),
-                Tables\Columns\TextColumn::make('placa')->label('Cisterna')->searchable(),
-                Tables\Columns\TextColumn::make('estado_operativo'),
+                Tables\Columns\TextColumn::make('empresa.prefijo_codigo')
+                    ->label('Empresa')
+                    ->badge()
+                    ->color('primary')
+                    ->visible(fn() => auth()->user()?->esSistemas()),
+                Tables\Columns\TextColumn::make('placa')->label('Placa Cisterna')->searchable(),
+                Tables\Columns\TextColumn::make('vehiculo.placa')
+                    ->label('Tracto Asignado')
+                    ->badge()
+                    ->color('info')
+                    ->placeholder('Sin asignar')
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('marca')->label('Marca')->searchable(),
+                Tables\Columns\TextColumn::make('capacidad_galones')->label('Capacidad (Gls)')->numeric(),
+                Tables\Columns\TextColumn::make('compartimentos')->label('Compartimentos'),
+                Tables\Columns\TextColumn::make('estado')
+                    ->label('Estado')
+                    ->formatStateUsing(fn(string $state): string => match ($state) {
+                        'A' => 'Activo',
+                        'I' => 'Inactivo',
+                        default => $state,
+                    })
+                    ->colors([
+                        'success' => 'A',
+                        'danger' => 'I',
+                    ]),
             ])
             ->filters([
                 //
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
+                Tables\Actions\Action::make('eliminar_suave')
+                    ->label('Eliminar')
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->action(fn(Cisterna $record) => $record->update(['estado' => '*'])),
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
+                // Sin borrado masivo físico
             ]);
     }
 

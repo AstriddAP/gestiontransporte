@@ -118,6 +118,7 @@ class VehiculoResource extends Resource
                     ->icon('heroicon-o-trash')
                     ->color('danger')
                     ->requiresConfirmation()
+                    ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->tienePermiso('vehiculos.eliminar') ?? false)
                     ->action(fn(Vehiculo $record) => $record->update(['estado' => '*'])),
             ]);
     }

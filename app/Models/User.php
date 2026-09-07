@@ -52,12 +52,12 @@ class User extends Authenticatable
 
     public function modulos(): BelongsToMany
     {
-        return $this->belongsToMany(Modulo::class, 'usuario_modulo', 'user_id', 'modulo_id');
+        return $this->belongsToMany(Modulo::class, 'usuario_modulo', 'user_id', 'modulo_id')->withTimestamps();
     }
 
     public function permisos(): BelongsToMany
     {
-        return $this->belongsToMany(Permiso::class, 'usuario_permiso', 'user_id', 'permiso_id');
+        return $this->belongsToMany(Permiso::class, 'usuario_permiso', 'user_id', 'permiso_id')->withTimestamps();
     }
 
     public function conductor(): HasOne

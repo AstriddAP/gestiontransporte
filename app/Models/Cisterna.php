@@ -30,4 +30,9 @@ class Cisterna extends Model
     {
         return $this->belongsTo(Empresa::class);
     }
+
+    public function vehiculo(): BelongsTo
+    {
+        return $this->belongsTo(Vehiculo::class);
+    }
 }
