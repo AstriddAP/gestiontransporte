@@ -41,41 +41,59 @@ class AbastecimientoPetroleoResource extends Resource
 
         return $form
             ->schema([
-                Forms\Components\Section::make('Registro de Tanqueo de Petróleo')->schema([
-                    $isConductor
-                        ? Forms\Components\Hidden::make('conductor_id')
-                        ->default($conductorId)
-                        ->required()
-                        : Forms\Components\Select::make('conductor_id')
-                        ->relationship('conductor', 'nombres')
-                        ->getOptionLabelFromRecordUsing(fn(Conductor $record) => "{$record->nombres} {$record->apellidos}")
-                        ->searchable(['nombres', 'apellidos', 'dni'])
-                        ->preload()
-                        ->label('Conductor')
-                        ->required(),
+                Forms\Components\Select::make('empresa_id')
+                    ->label('Empresa')
+                    ->relationship('empresa', 'razon_social')
+                    ->default(fn() => auth()->user()?->empresa_id)
+                    ->visible(fn() => auth()->user()?->esSistemas())
+                    ->reactive()
+                    ->afterStateUpdated(fn(Forms\Set $set) => $set('conductor_id', null))
+                    ->required(),
 
-                    Forms\Components\DateTimePicker::make('fecha_hora_abastecimiento')
-                        ->label('Fecha y Hora de Abastecimiento')
-                        ->default(now())
-                        ->required(),
+                $isConductor
+                    ? Forms\Components\Hidden::make('conductor_id')
+                    ->default($conductorId)
+                    ->required()
+                    : Forms\Components\Select::make('conductor_id')
+                    ->relationship('conductor', 'nombres', function (Builder $query, Forms\Get $get) use ($user) {
+                        if ($user && $user->esSistemas()) {
+                            $empresaId = $get('empresa_id') ?? $user->empresa_id;
+                            if ($empresaId) {
+                                $query->where('empresa_id', $empresaId);
+                            }
+                        } elseif ($user) {
+                            $query->where('empresa_id', $user->empresa_id);
+                        }
+                    })
+                    ->getOptionLabelFromRecordUsing(fn(Conductor $record) => "{$record->nombres} {$record->apellidos}")
+                    ->searchable(['nombres', 'apellidos', 'dni'])
+                    ->preload()
+                    ->label('Conductor')
+                    ->required(),
 
-                    Forms\Components\TextInput::make('cantidad_galones')
-                        ->label('Cantidad de Galones')
-                        ->numeric()
-                        ->suffix('Galones')
-                        ->required(),
-                ])->columns(2),
-            ]);
+                Forms\Components\DateTimePicker::make('fecha_hora_abastecimiento')
+                    ->label('Fecha y Hora de Abastecimiento')
+                    ->default(now())
+                    ->required(),
+
+                Forms\Components\TextInput::make('cantidad_galones')
+                    ->label('Cantidad de Galones')
+                    ->numeric()
+                    ->suffix('Galones')
+                    ->required(),
+            ])->columns(2);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery();
+        $query = parent::getEloquentQuery()->with(['empresa', 'conductor']);
         $user = auth()->user();
 
         if ($user?->esConductor()) {
             $conductorId = $user->conductor?->id;
             $query->where('conductor_id', $conductorId);
+        } elseif ($user && !$user->esSistemas()) {
+            $query->where('empresa_id', $user->empresa_id);
         }
 
         return $query;
@@ -90,6 +108,11 @@ class AbastecimientoPetroleoResource extends Resource
                 Tables\Columns\TextColumn::make('rowIndex')
                     ->label('#')
                     ->rowIndex(),
+                Tables\Columns\TextColumn::make('empresa.prefijo_codigo')
+                    ->label('Empresa')
+                    ->badge()
+                    ->color('primary')
+                    ->visible(fn() => auth()->user()?->esSistemas()),
                 Tables\Columns\TextColumn::make('fecha_hora_abastecimiento')
                     ->label('Fecha y Hora')
                     ->dateTime('d/m/Y H:i')
@@ -100,8 +123,8 @@ class AbastecimientoPetroleoResource extends Resource
                     ->searchable(query: function (Builder $query, string $search): Builder {
                         return $query->whereHas('conductor', function ($q) use ($search) {
                             $q->where('nombres', 'like', "%{$search}%")
-                              ->orWhere('apellidos', 'like', "%{$search}%")
-                              ->orWhere('dni', 'like', "%{$search}%");
+                                ->orWhere('apellidos', 'like', "%{$search}%")
+                                ->orWhere('dni', 'like', "%{$search}%");
                         });
                     })
                     ->hidden($isConductor),
