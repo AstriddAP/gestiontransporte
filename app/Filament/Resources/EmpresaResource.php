@@ -40,31 +40,29 @@ class EmpresaResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Section::make()->schema([
-                    Forms\Components\TextInput::make('ruc')
-                        ->label('RUC')
-                        ->required()
-                        ->length(11)
-                        ->unique(ignoreRecord: true),
-                    Forms\Components\TextInput::make('razon_social')
-                        ->label('Razón Social')
-                        ->required()
-                        ->maxLength(255),
-                    Forms\Components\TextInput::make('prefijo_codigo')
-                        ->label('Prefijo Correlativo (Ej: LEN, PCH, MIN)')
-                        ->required()
-                        ->maxLength(5)
-                        ->unique(ignoreRecord: true),
-                    Forms\Components\Select::make('estado')
-                        ->label('Estado')
-                        ->options([
-                            'A' => 'Activo',
-                            'I' => 'Inactivo',
-                        ])
-                        ->default('A')
-                        ->required(),
-                ])->columns(2),
-            ]);
+                Forms\Components\TextInput::make('ruc')
+                    ->label('RUC')
+                    ->required()
+                    ->length(11)
+                    ->unique(ignoreRecord: true),
+                Forms\Components\TextInput::make('razon_social')
+                    ->label('Razón Social')
+                    ->required()
+                    ->maxLength(255),
+                Forms\Components\TextInput::make('prefijo_codigo')
+                    ->label('Prefijo Correlativo (Ej: LEN, PCH, MIN)')
+                    ->required()
+                    ->maxLength(5)
+                    ->unique(ignoreRecord: true),
+                Forms\Components\Select::make('estado')
+                    ->label('Estado')
+                    ->options([
+                        'A' => 'Activo',
+                        'I' => 'Inactivo',
+                    ])
+                    ->default('A')
+                    ->required(),
+            ])->columns(2);
     }
 
     public static function table(Table $table): Table
