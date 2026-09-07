@@ -40,38 +40,35 @@ class PermisoResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Section::make()->schema([
-                    Forms\Components\TextInput::make('nombre')
-                        ->label('Nombre del Permiso')
-                        ->placeholder('Ej. Eliminar Liquidacion, Crear Viaje...')
-                        ->required()
-                        ->maxLength(100),
+                Forms\Components\TextInput::make('nombre')
+                    ->label('Nombre del Permiso')
+                    ->placeholder('Ej. Eliminar Liquidacion, Crear Viaje...')
+                    ->required()
+                    ->maxLength(100),
 
-                    Forms\Components\TextInput::make('slug')
-                        ->label('Slug / Identificador Técnico')
-                        ->placeholder('ej. eliminar_liquidacion, crear_viaje')
-                        ->required()
-                        ->unique(ignoreRecord: true)
-                        ->maxLength(50),
+                Forms\Components\TextInput::make('slug')
+                    ->label('Slug / Identificador Técnico')
+                    ->placeholder('ej. eliminar_liquidacion, crear_viaje')
+                    ->required()
+                    ->unique(ignoreRecord: true)
+                    ->maxLength(50),
 
-                    Forms\Components\Select::make('estado')
-                        ->label('Estado')
-                        ->options([
-                            'A' => 'Activo',
-                            'I' => 'Inactivo',
-                        ])
-                        ->default('A')
-                        ->required(),
+                Forms\Components\Select::make('estado')
+                    ->label('Estado')
+                    ->options([
+                        'A' => 'Activo',
+                        'I' => 'Inactivo',
+                    ])
+                    ->default('A')
+                    ->required(),
 
-                    Forms\Components\Select::make('users')
-                        ->label('Usuarios con este Permiso Concedido')
-                        ->relationship('users', 'name')
-                        ->multiple()
-                        ->preload()
-                        ->searchable()
-                        ->helperText('Asigna a qué usuarios se les concede este permiso o acción específica.'),
-                ])->columns(2),
-            ]);
+                Forms\Components\Select::make('users')
+                    ->label('Usuarios con este Permiso Concedido')
+                    ->relationship('users', 'name')
+                    ->multiple()
+                    ->preload()
+                    ->searchable()
+            ])->columns(2);
     }
 
     public static function table(Table $table): Table

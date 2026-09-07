@@ -40,37 +40,35 @@ class ModuloResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Section::make()->schema([
-                    Forms\Components\TextInput::make('nombre')
-                        ->label('Nombre del Módulo')
-                        ->placeholder('Ej. Facturación, Reportes...')
-                        ->required()
-                        ->maxLength(100),
+                Forms\Components\TextInput::make('nombre')
+                    ->label('Nombre del Módulo')
+                    ->placeholder('Ej. Facturación, Reportes...')
+                    ->required()
+                    ->maxLength(100),
 
-                    Forms\Components\TextInput::make('slug')
-                        ->label('Slug / Identificador Técnico')
-                        ->placeholder('ej. facturacion, reportes')
-                        ->required()
-                        ->unique(ignoreRecord: true)
-                        ->maxLength(50),
+                Forms\Components\TextInput::make('slug')
+                    ->label('Slug / Identificador Técnico')
+                    ->placeholder('ej. facturacion, reportes')
+                    ->required()
+                    ->unique(ignoreRecord: true)
+                    ->maxLength(50),
 
-                    Forms\Components\Select::make('estado')
-                        ->label('Estado')
-                        ->options([
-                            'A' => 'Activo',
-                            'I' => 'Inactivo',
-                        ])
-                        ->default('A')
-                        ->required(),
+                Forms\Components\Select::make('estado')
+                    ->label('Estado')
+                    ->options([
+                        'A' => 'Activo',
+                        'I' => 'Inactivo',
+                    ])
+                    ->default('A')
+                    ->required(),
 
-                    Forms\Components\Select::make('users')
-                        ->label('Usuarios con Acceso a este Módulo')
-                        ->relationship('users', 'name')
-                        ->multiple()
-                        ->preload()
-                        ->searchable()
-                ])->columns(2),
-            ]);
+                Forms\Components\Select::make('users')
+                    ->label('Usuarios con Acceso a este Módulo')
+                    ->relationship('users', 'name')
+                    ->multiple()
+                    ->preload()
+                    ->searchable()
+            ])->columns(2);
     }
 
     public static function table(Table $table): Table

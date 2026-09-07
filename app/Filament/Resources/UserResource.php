@@ -45,60 +45,39 @@ class UserResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Section::make('Datos Principales')->schema([
-                    Forms\Components\Select::make('empresa_id')
-                        ->label('Empresa Perteneciente')
-                        ->relationship('empresa', 'razon_social')
-                        ->searchable()
-                        ->preload()
-                        ->required(),
-                    Forms\Components\Select::make('rol_id')
-                        ->label('Rol / Cargo')
-                        ->relationship('rol', 'nombre')
-                        ->required(),
-                    Forms\Components\TextInput::make('name')
-                        ->label('Usuario / Username')
-                        ->required()
-                        ->unique(ignoreRecord: true),
-                    Forms\Components\TextInput::make('email')
-                        ->label('Correo Electrónico')
-                        ->email()
-                        ->required()
-                        ->unique(ignoreRecord: true),
-                    Forms\Components\TextInput::make('password')
-                        ->label('Contraseña')
-                        ->password()
-                        ->dehydrated(fn($state) => filled($state))
-                        ->required(fn(string $context): bool => $context === 'create')
-                        ->helperText('Al cambiarla, se actualizará la clave de acceso y la clave visible para auditoría.'),
-                    Forms\Components\Select::make('estado')
-                        ->label('Estado')
-                        ->options([
-                            'A' => 'Activo',
-                            'I' => 'Inactivo',
-                        ])
-                        ->default('A')
-                        ->required(),
-                ])->columns(2),
-
-                Forms\Components\Section::make('Módulos Habilitados')
-                    ->description('Selecciona qué módulos del menú lateral puede visualizar este usuario.')
-                    ->schema([
-                        Forms\Components\CheckboxList::make('modulos')
-                            ->relationship('modulos', 'nombre')
-                            ->columns(3)
-                            ->gridDirection('row'),
-                    ]),
-
-                Forms\Components\Section::make('Permisos de Acción')
-                    ->description('Acciones específicas que el usuario tiene autorización para realizar.')
-                    ->schema([
-                        Forms\Components\CheckboxList::make('permisos')
-                            ->relationship('permisos', 'nombre')
-                            ->columns(2)
-                            ->gridDirection('row'),
-                    ]),
-            ]);
+                Forms\Components\Select::make('empresa_id')
+                    ->label('Empresa Perteneciente')
+                    ->relationship('empresa', 'razon_social')
+                    ->searchable()
+                    ->preload()
+                    ->required(),
+                Forms\Components\Select::make('rol_id')
+                    ->label('Rol / Cargo')
+                    ->relationship('rol', 'nombre')
+                    ->required(),
+                Forms\Components\TextInput::make('name')
+                    ->label('Usuario / Username')
+                    ->required()
+                    ->unique(ignoreRecord: true),
+                Forms\Components\TextInput::make('email')
+                    ->label('Correo Electrónico')
+                    ->email()
+                    ->required()
+                    ->unique(ignoreRecord: true),
+                Forms\Components\TextInput::make('password')
+                    ->label('Contraseña')
+                    ->password()
+                    ->dehydrated(fn($state) => filled($state))
+                    ->required(fn(string $context): bool => $context === 'create'),
+                Forms\Components\Select::make('estado')
+                    ->label('Estado')
+                    ->options([
+                        'A' => 'Activo',
+                        'I' => 'Inactivo',
+                    ])
+                    ->default('A')
+                    ->required(),
+            ])->columns(2);
     }
 
     public static function table(Table $table): Table
