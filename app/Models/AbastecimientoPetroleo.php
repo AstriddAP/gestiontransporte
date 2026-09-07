@@ -14,7 +14,7 @@ class AbastecimientoPetroleo extends Model
     protected $guarded = [];
 
     protected $casts = [
-        'fecha_abastecimiento' => 'datetime',
+        'fecha_hora_abastecimiento' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -35,13 +35,13 @@ class AbastecimientoPetroleo extends Model
         return $this->belongsTo(Empresa::class);
     }
 
-    public function vehiculo(): BelongsTo
-    {
-        return $this->belongsTo(Vehiculo::class);
-    }
-
     public function conductor(): BelongsTo
     {
         return $this->belongsTo(Conductor::class);
+    }
+
+    public function getVehiculoAttribute()
+    {
+        return $this->conductor?->vehiculo;
     }
 }
