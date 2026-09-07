@@ -31,8 +31,8 @@ class Cisterna extends Model
         return $this->belongsTo(Empresa::class);
     }
 
-    public function vehiculo(): BelongsTo
+    public function vehiculo(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
-        return $this->belongsTo(Vehiculo::class);
+        return $this->hasOne(Vehiculo::class, 'cisterna_id');
     }
 }

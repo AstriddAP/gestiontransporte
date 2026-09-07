@@ -35,7 +35,7 @@ class VehiculoResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery()->with(['empresa']);
+        $query = parent::getEloquentQuery()->with(['empresa', 'cisterna']);
         $user = \Filament\Facades\Filament::auth()->user();
         if ($user && !$user->esSistemas()) {
             $query->where('empresa_id', $user->empresa_id);
@@ -54,10 +54,22 @@ class VehiculoResource extends Resource
                     ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->esSistemas())
                     ->required(),
                 Forms\Components\TextInput::make('placa')
-                    ->label('Placa')
+                    ->label('Placa (Tracto)')
                     ->required()
                     ->maxLength(10)
                     ->unique(ignoreRecord: true),
+                Forms\Components\Select::make('cisterna_id')
+                    ->label('Cisterna Enganchada / Asignada')
+                    ->relationship('cisterna', 'placa', function (Builder $query) {
+                        $user = \Filament\Facades\Filament::auth()->user();
+                        if ($user && !$user->esSistemas()) {
+                            $query->where('empresa_id', $user->empresa_id);
+                        }
+                    })
+                    ->searchable()
+                    ->preload()
+                    ->nullable()
+                    ->helperText('Opcional: Selecciona la cisterna que lleva enganchada este tractocamión.'),
                 Forms\Components\TextInput::make('marca')
                     ->label('Marca')
                     ->maxLength(50),
@@ -90,7 +102,13 @@ class VehiculoResource extends Resource
                     ->badge()
                     ->color('primary')
                     ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->esSistemas()),
-                Tables\Columns\TextColumn::make('placa')->label('Placa')->searchable(),
+                Tables\Columns\TextColumn::make('placa')->label('Placa Tracto')->searchable(),
+                Tables\Columns\TextColumn::make('cisterna.placa')
+                    ->label('Cisterna Enganchada')
+                    ->badge()
+                    ->color('info')
+                    ->placeholder('Sin cisterna')
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('marca')->label('Marca')->searchable(),
                 Tables\Columns\TextColumn::make('modelo')->label('Modelo')->searchable(),
                 Tables\Columns\TextColumn::make('estado')

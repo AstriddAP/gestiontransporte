@@ -45,18 +45,6 @@ class CisternaResource extends Resource
                     ->default(fn() => auth()->user()?->empresa_id)
                     ->visible(fn() => auth()->user()?->esSistemas())
                     ->required(),
-                Forms\Components\Select::make('vehiculo_id')
-                    ->label('Vehículo / Tracto Asignado')
-                    ->relationship('vehiculo', 'placa', function (Builder $query) {
-                        $user = auth()->user();
-                        if ($user && !$user->esSistemas()) {
-                            $query->where('empresa_id', $user->empresa_id);
-                        }
-                    })
-                    ->searchable()
-                    ->preload()
-                    ->nullable()
-                    ->helperText('Opcional: Selecciona el tractocamión asignado a esta cisterna.'),
                 Forms\Components\TextInput::make('placa')
                     ->label('Placa de la Cisterna')
                     ->required()
@@ -97,12 +85,6 @@ class CisternaResource extends Resource
                     ->color('primary')
                     ->visible(fn() => auth()->user()?->esSistemas()),
                 Tables\Columns\TextColumn::make('placa')->label('Placa Cisterna')->searchable(),
-                Tables\Columns\TextColumn::make('vehiculo.placa')
-                    ->label('Tracto Asignado')
-                    ->badge()
-                    ->color('info')
-                    ->placeholder('Sin asignar')
-                    ->searchable(),
                 Tables\Columns\TextColumn::make('marca')->label('Marca')->searchable(),
                 Tables\Columns\TextColumn::make('capacidad_galones')->label('Capacidad (Gls)')->numeric(),
                 Tables\Columns\TextColumn::make('compartimentos')->label('Compartimentos'),
