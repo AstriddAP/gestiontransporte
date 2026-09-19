@@ -173,8 +173,8 @@ class ViajeResource extends Resource
                     ->searchable(query: function (Builder $query, string $search): Builder {
                         return $query->whereHas('conductor', function ($q) use ($search) {
                             $q->where('nombres', 'like', "%{$search}%")
-                              ->orWhere('apellidos', 'like', "%{$search}%")
-                              ->orWhere('dni', 'like', "%{$search}%");
+                                ->orWhere('apellidos', 'like', "%{$search}%")
+                                ->orWhere('dni', 'like', "%{$search}%");
                         });
                     }),
                 Tables\Columns\TextColumn::make('campo_destino')
@@ -197,7 +197,73 @@ class ViajeResource extends Resource
                     ->trueColor('danger')
                     ->falseColor('gray'),
             ])
+            ->defaultSort('fecha_hora_salida', 'desc')
             ->filters([
+                Tables\Filters\Filter::make('fechas')
+                    ->form([
+                        Forms\Components\DatePicker::make('fecha_desde')
+                            ->label('Desde')
+                            ->placeholder('dd/mm/aaaa'),
+                        Forms\Components\DatePicker::make('fecha_hasta')
+                            ->label('Hasta')
+                            ->placeholder('dd/mm/aaaa'),
+                    ])
+                    ->columns(2)
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query
+                            ->when(
+                                $data['fecha_desde'],
+                                fn(Builder $query, $date): Builder => $query->whereDate('fecha_hora_salida', '>=', $date),
+                            )
+                            ->when(
+                                $data['fecha_hasta'],
+                                fn(Builder $query, $date): Builder => $query->whereDate('fecha_hora_salida', '<=', $date),
+                            );
+                    }),
+
+                Tables\Filters\SelectFilter::make('conductor_id')
+                    ->label('Filtrar por Conductor')
+                    ->relationship('conductor', 'nombres', function (Builder $query) {
+                        $user = auth()->user();
+                        if ($user && !$user->esSistemas()) {
+                            $query->where('empresa_id', $user->empresa_id);
+                        }
+                    })
+                    ->getOptionLabelFromRecordUsing(fn(Conductor $record) => "{$record->nombres} {$record->apellidos}")
+                    ->searchable()
+                    ->preload(),
+
+                Tables\Filters\SelectFilter::make('campo_destino')
+                    ->label('Filtrar por Destino')
+                    ->options(
+                        fn() => Viaje::withoutGlobalScope('no_eliminados')
+                            ->whereNotNull('campo_destino')
+                            ->where('campo_destino', '!=', '')
+                            ->distinct()
+                            ->pluck('campo_destino', 'campo_destino')
+                            ->toArray()
+                    )
+                    ->searchable(),
+
+                Tables\Filters\SelectFilter::make('esta_bloqueado')
+                    ->label('Estado Bloqueo')
+                    ->options([
+                        'bloqueado' => 'Bloqueado (Cerrado)',
+                        'abierto' => 'Abierto (Editable)',
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        if ($data['value'] === 'bloqueado') {
+                            return $query->whereHas('liquidacion', fn($q) => $q->where('estado', 'C'));
+                        }
+                        if ($data['value'] === 'abierto') {
+                            return $query->where(function ($q) {
+                                $q->whereNull('liquidacion_id')
+                                    ->orWhereHas('liquidacion', fn($sub) => $sub->where('estado', '!=', 'C'));
+                            });
+                        }
+                        return $query;
+                    }),
+
                 Tables\Filters\SelectFilter::make('empresa_id')
                     ->label('Filtrar por Empresa')
                     ->relationship('empresa', 'razon_social')
