@@ -63,9 +63,9 @@ class ConductorResource extends Resource
                     ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->esSistemas())
                     ->required(),
                 Forms\Components\TextInput::make('dni')
-                    ->label('DNI')
+                    ->label('DNI / Doc. Identidad')
                     ->required()
-                    ->length(8)
+                    ->maxLength(20)
                     ->unique(ignoreRecord: true),
                 Forms\Components\TextInput::make('nombres')
                     ->label('Nombres')
@@ -150,18 +150,39 @@ class ConductorResource extends Resource
                     ->icon('heroicon-o-key')
                     ->color('success')
                     ->visible(fn(Conductor $record) => \Filament\Facades\Filament::auth()->user()?->esSistemas() && (is_null($record->user_id) || $record->user?->estado !== 'A'))
-                    ->requiresConfirmation()
                     ->modalHeading(fn(Conductor $record) => "Habilitar acceso para {$record->nombres_apellidos}")
-                    ->modalDescription(fn(Conductor $record) => "Se creará o reactivará un usuario con DNI '{$record->dni}' y contraseña inicial '{$record->dni}'.")
-                    ->action(function (Conductor $record) {
-                        // Buscar si ya existe un usuario con ese DNI o crearlo
-                        $user = User::withoutGlobalScope('no_eliminados')->firstOrNew(['name' => $record->dni]);
+                    ->modalDescription('Define el nombre de usuario y la contraseña para que el conductor ingrese a la aplicación.')
+                    ->modalSubmitActionLabel('Crear / Activar Acceso')
+                    ->form([
+                        Forms\Components\TextInput::make('username')
+                            ->label('Nombre de usuario (Login)')
+                            ->default(fn(Conductor $record) => $record->user?->name ?? $record->dni)
+                            ->required()
+                            ->maxLength(50)
+                            ->helperText('Con este identificador iniciará sesión en el sistema.'),
+                        Forms\Components\TextInput::make('password')
+                            ->label('Contraseña')
+                            ->default(fn(Conductor $record) => $record->user?->password_visible ?? $record->dni)
+                            ->required()
+                            ->helperText('Contraseña inicial para el conductor.'),
+                    ])
+                    ->action(function (Conductor $record, array $data) {
+                        $username = trim($data['username']);
+                        $password = trim($data['password']);
+
+                        // Si ya tiene un usuario vinculado, actualizarlo
+                        if ($record->user_id && $record->user) {
+                            $user = $record->user;
+                        } else {
+                            // Buscar si existe un usuario con ese nombre o crear uno nuevo
+                            $user = User::withoutGlobalScope('no_eliminados')->firstOrNew(['name' => $username]);
+                        }
+
+                        $user->name = $username;
                         $user->empresa_id = $record->empresa_id;
                         $user->rol_id = 3; // Rol Conductor
                         $user->email = $user->email ?: ($record->dni . '@gestiontransporte.com');
-                        if (!$user->exists) {
-                            $user->password = $record->dni; // El mutator en User encripta y guarda password_visible
-                        }
+                        $user->password = $password; // Mutator de User genera hash y guarda password_visible
                         $user->estado = 'A';
                         $user->save();
 
@@ -169,9 +190,10 @@ class ConductorResource extends Resource
                         $record->update(['user_id' => $user->id]);
 
                         \Filament\Notifications\Notification::make()
-                            ->title('Acceso Habilitado')
-                            ->body("Usuario '{$record->dni}' activo con contraseña inicial '{$record->dni}'.")
+                            ->title('Acceso Habilitado Exitosamente')
+                            ->body("Usuario: {$username} | Contraseña: {$password}")
                             ->success()
+                            ->duration(8000)
                             ->send();
                     }),
 
@@ -203,7 +225,8 @@ class ConductorResource extends Resource
                     ->requiresConfirmation()
                     ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->tienePermiso('conductores.eliminar') ?? false)
                     ->action(fn(Conductor $record) => $record->update(['estado' => '*'])),
-            ]);
+            ])
+            ->recordUrl(null);
     }
 
     public static function getPages(): array
