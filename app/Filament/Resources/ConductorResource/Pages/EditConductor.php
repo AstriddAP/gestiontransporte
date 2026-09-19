@@ -12,19 +12,7 @@ class EditConductor extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        return [
-            Actions\Action::make('eliminar_suave')
-                ->label('Eliminar')
-                ->icon('heroicon-o-trash')
-                ->color('danger')
-                ->requiresConfirmation()
-                ->modalHeading('¿Eliminar conductor?')
-                ->modalDescription('Este registro pasará al estado inactivo (*) y no se borrará físicamente.')
-                ->action(function () {
-                    $this->record->update(['estado' => '*']);
-                    $this->redirect($this->getResource()::getUrl('index'));
-                }),
-        ];
+        return [];
     }
 
     protected function getRedirectUrl(): string
