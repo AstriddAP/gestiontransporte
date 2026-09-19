@@ -49,8 +49,10 @@ class ConductorViajeResource extends Resource
                             ->required(),
 
                         Forms\Components\FileUpload::make('foto_ticket_path')
-                            ->label(fn(string $operation) => $operation === 'create' ? 'Tomar Fotos / Subir Tickets' : 'Cambiar Foto de Ticket')
+                            ->label(fn(string $operation) => $operation === 'create' ? 'Tomar Fotos / Subir Tickets (Puedes seleccionar varias)' : 'Cambiar Foto de Ticket')
                             ->image()
+                            ->multiple(fn(string $operation) => $operation === 'create')
+                            ->reorderable()
                             ->directory('tickets-balanza')
                             ->required(fn(string $operation) => $operation === 'create')
                             ->columnSpanFull(),
@@ -80,7 +82,7 @@ class ConductorViajeResource extends Resource
                     ->numeric(decimalPlaces: 2)
                     ->placeholder('0.00'),
             ])
-            ->defaultSort('created_at', 'desc')
+            ->defaultSort('fecha_hora_salida', 'desc')
             ->recordAction('ver_imagen')
             ->actions([
                 Tables\Actions\EditAction::make()

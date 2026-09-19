@@ -59,7 +59,9 @@ class VehiculoResource extends Resource
                     ->label('Placa')
                     ->required()
                     ->maxLength(10)
-                    ->unique(ignoreRecord: true),
+                    ->unique(ignoreRecord: true)
+                    ->extraInputAttributes(['style' => 'text-transform: uppercase'])
+                    ->dehydrateStateUsing(fn ($state) => filled($state) ? strtoupper(trim($state)) : $state),
                 Forms\Components\Select::make('cisterna_id')
                     ->label('Cisterna Asignada')
                     ->relationship('cisterna', 'placa', function (Builder $query) {

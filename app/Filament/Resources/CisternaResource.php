@@ -51,7 +51,9 @@ class CisternaResource extends Resource
                     ->label('Placa de la Cisterna')
                     ->required()
                     ->maxLength(10)
-                    ->unique(ignoreRecord: true),
+                    ->unique(ignoreRecord: true)
+                    ->extraInputAttributes(['style' => 'text-transform: uppercase'])
+                    ->dehydrateStateUsing(fn ($state) => filled($state) ? strtoupper(trim($state)) : $state),
                 Forms\Components\Select::make('estado')
                     ->label('Estado')
                     ->options([
