@@ -27,6 +27,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('')
             ->favicon(asset('images/logo_blanco.webp'))
+            ->brandName('Flotify')
             ->brandLogo(fn() => view('filament.brand'))
             ->login(\App\Filament\Pages\Auth\CustomLogin::class)
             ->userMenuItems([
