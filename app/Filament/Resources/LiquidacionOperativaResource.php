@@ -262,10 +262,8 @@ class LiquidacionOperativaResource extends Resource
             $diasViaticos = $get('dias_viaticos') ? intval($get('dias_viaticos')) : 7;
             $totalViaticos = round($diasViaticos * 30, 2);
 
-            // Prorrateo de combustible por bloques de galones (Sistema por intervalos con agrupamiento)
-            // El servicio agrupa abastecimientos a ≤3 días de diferencia y los trata como un solo
-            // bloque, igual a como el operador lo anota en el cuaderno (ej: 20+40 = 60 gal).
-            // Luego distribuye el costo entre los viajes de cada intervalo.
+            // Prorrateo de combustible por bloques (definidos explícitamente por el usuario)
+            // Se calculan las cargas principales y sus complementarias agrupadas.
             app(\App\Services\ProrrateoCombustibleService::class)->recalcularPorConductor($conductorId);
 
             $gastoCombustible = \App\Models\Viaje::where('conductor_id', $conductorId)

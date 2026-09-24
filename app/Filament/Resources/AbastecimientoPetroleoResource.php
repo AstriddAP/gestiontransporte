@@ -81,6 +81,32 @@ class AbastecimientoPetroleoResource extends Resource
                     ->numeric()
                     ->suffix('Galones')
                     ->required(),
+
+                Forms\Components\Select::make('abastecimiento_padre_id')
+                    ->label('¿Complementa a una carga anterior?')
+                    ->placeholder('Carga principal / independiente')
+                    ->options(function (Forms\Get $get, ?\App\Models\AbastecimientoPetroleo $record) {
+                        $conductorId = $get('conductor_id') ?? auth()->user()?->conductor?->id;
+                        if (!$conductorId) {
+                            return [];
+                        }
+
+                        return \App\Models\AbastecimientoPetroleo::query()
+                            ->where('conductor_id', $conductorId)
+                            ->whereNull('abastecimiento_padre_id')
+                            ->when($record, fn($q) => $q->where('id', '!=', $record->id))
+                            ->orderBy('fecha_hora_abastecimiento', 'desc')
+                            ->limit(15)
+                            ->get()
+                            ->mapWithKeys(function ($item) {
+                                $fecha = \Carbon\Carbon::parse($item->fecha_hora_abastecimiento)->format('d/m/Y H:i');
+                                return [$item->id => "Carga de {$item->cantidad_galones} Gal - {$fecha}"];
+                            });
+                    })
+                    ->helperText('Opcional. Selecciona si estos galones completan una carga previa (ej: 20 gal + 40 gal).')
+                    ->searchable()
+                    ->hidden($isConductor)
+                    ->columnSpanFull(),
             ])->columns(2);
     }
 
@@ -132,6 +158,24 @@ class AbastecimientoPetroleoResource extends Resource
                     ->label('Galones')
                     ->suffix(' Gal')
                     ->sortable(),
+                Tables\Columns\TextColumn::make('abastecimientoPadre.id')
+                    ->label('Agrupado Con')
+                    ->formatStateUsing(function ($record) {
+                        if ($record->abastecimientoPadre) {
+                            $padreFecha = \Carbon\Carbon::parse($record->abastecimientoPadre->fecha_hora_abastecimiento)->format('d/m/Y');
+                            return "Unido a carga #{$record->abastecimientoPadre->id} ({$record->abastecimientoPadre->cantidad_galones} Gal - {$padreFecha})";
+                        }
+                        $hijosCount = $record->abastecimientosHijos()->count();
+                        if ($hijosCount > 0) {
+                            $galonesExtra = $record->abastecimientosHijos()->sum('cantidad_galones');
+                            $totalBloque = $record->cantidad_galones + $galonesExtra;
+                            return "Bloque principal ({$totalBloque} Gal total)";
+                        }
+                        return 'Independiente';
+                    })
+                    ->badge()
+                    ->color(fn($record) => ($record->abastecimiento_padre_id || $record->abastecimientosHijos()->exists()) ? 'success' : 'gray')
+                    ->hidden($isConductor),
             ])
             ->actions([Tables\Actions\EditAction::make()])
             ->bulkActions([Tables\Actions\DeleteBulkAction::make()]);

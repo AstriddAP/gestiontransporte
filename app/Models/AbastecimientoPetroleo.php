@@ -28,6 +28,18 @@ class AbastecimientoPetroleo extends Model
                 $item->empresa_id = auth()->user()?->empresa_id ?? 1;
             }
         });
+
+        static::saved(function (AbastecimientoPetroleo $item) {
+            if ($item->conductor_id && class_exists(\App\Services\ProrrateoCombustibleService::class)) {
+                app(\App\Services\ProrrateoCombustibleService::class)->recalcularPorConductor($item->conductor_id);
+            }
+        });
+
+        static::deleted(function (AbastecimientoPetroleo $item) {
+            if ($item->conductor_id && class_exists(\App\Services\ProrrateoCombustibleService::class)) {
+                app(\App\Services\ProrrateoCombustibleService::class)->recalcularPorConductor($item->conductor_id);
+            }
+        });
     }
 
     public function empresa(): BelongsTo
@@ -38,6 +50,16 @@ class AbastecimientoPetroleo extends Model
     public function conductor(): BelongsTo
     {
         return $this->belongsTo(Conductor::class);
+    }
+
+    public function abastecimientoPadre(): BelongsTo
+    {
+        return $this->belongsTo(AbastecimientoPetroleo::class, 'abastecimiento_padre_id');
+    }
+
+    public function abastecimientosHijos()
+    {
+        return $this->hasMany(AbastecimientoPetroleo::class, 'abastecimiento_padre_id');
     }
 
     public function getVehiculoAttribute()
