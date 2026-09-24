@@ -12,6 +12,13 @@ use Illuminate\Support\Facades\Log;
 class ProrrateoCombustibleService
 {
     /**
+     * Días máximos de diferencia entre abastecimientos consecutivos para
+     * agruparlos como un único bloque de combustible (igual a como lo
+     * anota el operador en el cuaderno: 20 gal + 40 gal = 60 gal).
+     */
+    private const MAX_DIAS_AGRUPAMIENTO = 3;
+
+    /**
      * Recalcula el prorrateo de combustible para todos los conductores.
      */
     public function recalcularTodos(): void
@@ -24,6 +31,14 @@ class ProrrateoCombustibleService
 
     /**
      * Recalcula el prorrateo de combustible para un conductor específico.
+     *
+     * Lógica:
+     * 1. Obtiene todos los abastecimientos ordenados por fecha.
+     * 2. Agrupa los abastecimientos consecutivos que estén a ≤ MAX_DIAS_AGRUPAMIENTO
+     *    días de diferencia en un único "bloque" (suma de galones).
+     *    Ej: 14/08 (20 gal) + 17/08 (40 gal) → bloque de 60 gal desde 14/08.
+     * 3. Para cada bloque, distribuye su costo total entre los viajes realizados
+     *    en el intervalo [inicio_bloque, inicio_siguiente_bloque).
      */
     public function recalcularPorConductor(?int $conductorId): void
     {
@@ -37,35 +52,38 @@ class ProrrateoCombustibleService
             ->get();
 
         if ($abastecimientos->isEmpty()) {
-            // Si no hay abastecimientos registrados, el costo asignado es 0
             Viaje::where('conductor_id', $conductorId)->update(['costo_combustible_asignado' => 0]);
             return;
         }
 
-        // 2. Si hay viajes anteriores al primer abastecimiento registrado, asignamos costo 0
-        $primerTanqueoFecha = $abastecimientos->first()->fecha_hora_abastecimiento;
+        // 2. Agrupar abastecimientos cercanos en bloques
+        $bloques = $this->agruparAbastecimientos($abastecimientos);
+
+        // 3. Viajes anteriores al primer bloque → costo 0
+        $primerBloqueFecha = $bloques[0]['fecha_inicio'];
         Viaje::where('conductor_id', $conductorId)
-            ->where(function ($q) use ($primerTanqueoFecha) {
-                $q->where('fecha_hora_ingreso', '<', $primerTanqueoFecha)
-                  ->orWhere(function ($sub) use ($primerTanqueoFecha) {
+            ->where(function ($q) use ($primerBloqueFecha) {
+                $q->where('fecha_hora_ingreso', '<', $primerBloqueFecha)
+                  ->orWhere(function ($sub) use ($primerBloqueFecha) {
                       $sub->whereNull('fecha_hora_ingreso')
-                          ->where('created_at', '<', $primerTanqueoFecha);
+                          ->where('created_at', '<', $primerBloqueFecha);
                   });
             })
             ->update(['costo_combustible_asignado' => 0]);
 
-        // 3. Recorrer cada abastecimiento y distribuir su costo en los viajes del intervalo
-        for ($i = 0; $i < $abastecimientos->count(); $i++) {
-            $actual = $abastecimientos[$i];
-            $fechaInicio = $actual->fecha_hora_abastecimiento;
-            $siguiente = $abastecimientos->get($i + 1);
-            $fechaFin = $siguiente ? $siguiente->fecha_hora_abastecimiento : null;
+        // 4. Recorrer cada bloque y distribuir su costo entre los viajes del intervalo
+        $totalBloques = count($bloques);
+        for ($i = 0; $i < $totalBloques; $i++) {
+            $bloque       = $bloques[$i];
+            $fechaInicio  = $bloque['fecha_inicio'];
+            $totalGalones = $bloque['total_galones'];
+            $fechaFin     = isset($bloques[$i + 1]) ? $bloques[$i + 1]['fecha_inicio'] : null;
 
-            // Obtener el precio del petróleo vigente en la fecha del abastecimiento
-            $precioPorGalon = $this->obtenerPrecioPetroleoVigente($fechaInicio);
-            $costoTotalTanqueo = (float) $actual->cantidad_galones * $precioPorGalon;
+            // Precio vigente a la fecha de inicio del bloque
+            $precioPorGalon   = $this->obtenerPrecioPetroleoVigente($fechaInicio);
+            $costoTotalBloque = $totalGalones * $precioPorGalon;
 
-            // Buscar IDs de viajes realizados en este intervalo [fechaInicio, fechaFin)
+            // Viajes en el intervalo [fechaInicio, fechaFin)
             $queryViajes = Viaje::where('conductor_id', $conductorId)
                 ->where(function ($q) use ($fechaInicio) {
                     $q->where('fecha_hora_ingreso', '>=', $fechaInicio)
@@ -85,15 +103,72 @@ class ProrrateoCombustibleService
                 });
             }
 
-            $viajeIds = $queryViajes->pluck('id');
-            $totalViajesIntervalo = $viajeIds->count();
+            $viajeIds          = $queryViajes->pluck('id');
+            $totalViajesBloque = $viajeIds->count();
 
-            if ($totalViajesIntervalo > 0) {
-                $costoPorViaje = round($costoTotalTanqueo / $totalViajesIntervalo, 2);
-                // Optimización: actualización masiva en 1 sola query
+            if ($totalViajesBloque > 0) {
+                $costoPorViaje = round($costoTotalBloque / $totalViajesBloque, 2);
                 Viaje::whereIn('id', $viajeIds)->update(['costo_combustible_asignado' => $costoPorViaje]);
             }
         }
+    }
+
+    /**
+     * Agrupa abastecimientos consecutivos cuya diferencia entre sí sea
+     * igual o menor a MAX_DIAS_AGRUPAMIENTO días.
+     *
+     * Ejemplo con MAX = 3:
+     *   10/08 (70 gal) — siguiente está a 4 días → BLOQUE NUEVO
+     *   14/08 (20 gal) — siguiente está a 3 días → MISMO BLOQUE (suma)
+     *   17/08 (40 gal) — fin de lista
+     *
+     * Resultado:
+     *   Bloque 1: inicio=10/08 09:45, galones=70
+     *   Bloque 2: inicio=14/08 11:45, galones=60  (20+40)
+     *
+     * @param  \Illuminate\Support\Collection $abastecimientos
+     * @return array<int, array{fecha_inicio: mixed, total_galones: float}>
+     */
+    private function agruparAbastecimientos($abastecimientos): array
+    {
+        $bloques      = [];
+        $bloqueActual = null;
+        $ultimaFecha  = null;
+
+        foreach ($abastecimientos as $abastecimiento) {
+            $fechaActual = Carbon::parse($abastecimiento->fecha_hora_abastecimiento);
+
+            if ($bloqueActual === null) {
+                // Primer abastecimiento → inicia el primer bloque
+                $bloqueActual = [
+                    'fecha_inicio'  => $abastecimiento->fecha_hora_abastecimiento,
+                    'total_galones' => (float) $abastecimiento->cantidad_galones,
+                ];
+            } else {
+                $diasDiferencia = $ultimaFecha->diffInDays($fechaActual);
+
+                if ($diasDiferencia <= self::MAX_DIAS_AGRUPAMIENTO) {
+                    // Dentro de la ventana → sumar galones al bloque actual
+                    $bloqueActual['total_galones'] += (float) $abastecimiento->cantidad_galones;
+                } else {
+                    // Fuera de la ventana → cerrar bloque y abrir uno nuevo
+                    $bloques[]    = $bloqueActual;
+                    $bloqueActual = [
+                        'fecha_inicio'  => $abastecimiento->fecha_hora_abastecimiento,
+                        'total_galones' => (float) $abastecimiento->cantidad_galones,
+                    ];
+                }
+            }
+
+            $ultimaFecha = $fechaActual;
+        }
+
+        // Agregar el último bloque pendiente
+        if ($bloqueActual !== null) {
+            $bloques[] = $bloqueActual;
+        }
+
+        return $bloques;
     }
 
     /**

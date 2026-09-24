@@ -14,8 +14,8 @@ class Viaje extends Model
     protected $guarded = [];
 
     protected $casts = [
-        'fecha_salida' => 'datetime',
-        'fecha_llegada' => 'datetime',
+        'fecha_hora_salida' => 'datetime',
+        'fecha_hora_ingreso' => 'datetime',
         'foto_ticket_ocr_datos' => 'array',
     ];
 
@@ -28,6 +28,34 @@ class Viaje extends Model
         static::creating(function (Viaje $viaje) {
             if (empty($viaje->empresa_id)) {
                 $viaje->empresa_id = auth()->user()?->empresa_id ?? 1;
+            }
+        });
+
+        static::created(function (Viaje $viaje) {
+            if (!empty($viaje->foto_ticket_path)) {
+                \App\Jobs\ProcessTicketOcr::dispatch($viaje);
+            }
+        });
+
+        static::updated(function (Viaje $viaje) {
+            // Si la foto_ticket_path ha cambiado (es decir, subieron una nueva)
+            if ($viaje->isDirty('foto_ticket_path') && !empty($viaje->foto_ticket_path)) {
+                \App\Jobs\ProcessTicketOcr::dispatch($viaje);
+            }
+        });
+
+        static::saved(function (Viaje $viaje) {
+            // Solo recalcular si cambiaron campos relevantes (fecha o conductor), no si solo se actualizó el costo asignado
+            if ($viaje->isDirty('fecha_hora_ingreso') || $viaje->isDirty('conductor_id') || $viaje->wasRecentlyCreated) {
+                if ($viaje->conductor_id && class_exists(\App\Services\ProrrateoCombustibleService::class)) {
+                    app(\App\Services\ProrrateoCombustibleService::class)->recalcularPorConductor($viaje->conductor_id);
+                }
+            }
+        });
+
+        static::deleted(function (Viaje $viaje) {
+            if ($viaje->conductor_id && class_exists(\App\Services\ProrrateoCombustibleService::class)) {
+                app(\App\Services\ProrrateoCombustibleService::class)->recalcularPorConductor($viaje->conductor_id);
             }
         });
     }

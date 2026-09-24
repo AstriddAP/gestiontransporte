@@ -37,7 +37,10 @@ class ViajeResource extends Resource
 
     public static function canCreate(): bool
     {
-        return auth()->user()?->tienePermiso('viajes.crear') ?? false;
+        $user = auth()->user();
+        if (!$user) return false;
+        if ($user->esConductor()) return false;
+        return $user->esSistemas() || $user->tieneModulo('viajes') || $user->tienePermiso('viajes.crear');
     }
 
     public static function canEdit($record): bool

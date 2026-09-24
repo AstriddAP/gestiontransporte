@@ -82,7 +82,7 @@ class LiquidacionOperativaResource extends Resource
                         ->columnSpanFull(),
                     Forms\Components\DatePicker::make('fecha_inicio_corte')
                         ->required()
-                        ->live(onBlur: true)
+                        ->live()
                         ->afterStateUpdated(function (Forms\Get $get, Forms\Set $set, ?string $state) {
                             if ($state) {
                                 $fin = \Carbon\Carbon::parse($state)->addDays(6)->format('Y-m-d');
@@ -92,7 +92,7 @@ class LiquidacionOperativaResource extends Resource
                         }),
                     Forms\Components\DatePicker::make('fecha_fin_corte')
                         ->required()
-                        ->live(onBlur: true)
+                        ->live()
                         ->afterStateUpdated(fn(Forms\Get $get, Forms\Set $set) => self::actualizarLiquidacion($get, $set)),
                     Forms\Components\Select::make('conductor_id')
                         ->relationship('conductor', 'nombres', function (Builder $query) use ($user) {
@@ -102,9 +102,10 @@ class LiquidacionOperativaResource extends Resource
                         })
                         ->getOptionLabelFromRecordUsing(fn(Conductor $record) => "{$record->nombres} {$record->apellidos}")
                         ->searchable(['nombres', 'apellidos', 'dni'])
+                        ->preload()
                         ->label('Conductor')
                         ->required()
-                        ->live(onBlur: true)
+                        ->live()
                         ->afterStateUpdated(function (Forms\Get $get, Forms\Set $set, ?string $state) {
                             if ($state) {
                                 $conductor = \App\Models\Conductor::find($state);
@@ -121,8 +122,9 @@ class LiquidacionOperativaResource extends Resource
                             }
                         })
                         ->label('Vehículo')
+                        ->preload()
                         ->required()
-                        ->live(onBlur: true)
+                        ->live()
                         ->afterStateUpdated(fn(Forms\Get $get, Forms\Set $set) => self::actualizarLiquidacion($get, $set)),
                 ])->columns(2),
 
@@ -167,7 +169,8 @@ class LiquidacionOperativaResource extends Resource
                         ->numeric()->prefix('S/')->default(0)->readOnly(),
                     Forms\Components\TextInput::make('total_costo_petroleo')
                         ->label('Gasto Petróleo / Combustible')
-                        ->numeric()->prefix('S/')->default(0)->readOnly(),
+                        ->numeric()->prefix('S/')->default(0)->readOnly()
+                        ->helperText('Suma los galones abastecidos en el periodo y los valúa según el precio vigente.'),
                     Forms\Components\TextInput::make('total_gastos_maestranza')
                         ->label('Gastos Maestranza / Mantenimiento')
                         ->numeric()->prefix('S/')->default(0)->readOnly(),
@@ -259,13 +262,15 @@ class LiquidacionOperativaResource extends Resource
             $diasViaticos = $get('dias_viaticos') ? intval($get('dias_viaticos')) : 7;
             $totalViaticos = round($diasViaticos * 30, 2);
 
+            // Prorrateo de combustible por bloques de galones (Sistema por intervalos con agrupamiento)
+            // El servicio agrupa abastecimientos a ≤3 días de diferencia y los trata como un solo
+            // bloque, igual a como el operador lo anota en el cuaderno (ej: 20+40 = 60 gal).
+            // Luego distribuye el costo entre los viajes de cada intervalo.
             app(\App\Services\ProrrateoCombustibleService::class)->recalcularPorConductor($conductorId);
 
-            $viajes = \App\Models\Viaje::where('conductor_id', $conductorId)
-                ->whereBetween('fecha_salida', [$fechaInicio . ' 00:00:00', $fechaFin . ' 23:59:59'])
-                ->get();
-
-            $gastoCombustible = $viajes->sum('costo_estimado_combustible') ?? 0;
+            $gastoCombustible = \App\Models\Viaje::where('conductor_id', $conductorId)
+                ->whereBetween('fecha_hora_salida', [$fechaInicio . ' 00:00:00', $fechaFin . ' 23:59:59'])
+                ->sum('costo_combustible_asignado') ?? 0;
 
             $gastoMaestranza = \App\Models\GastoMaestranza::where('vehiculo_id', $vehiculoId)
                 ->whereBetween('fecha_gasto', [$fechaInicio, $fechaFin])
@@ -350,7 +355,7 @@ class LiquidacionOperativaResource extends Resource
                         $record->update(['estado' => 'C']);
                         // Asociar liquidacion_id a los viajes de ese periodo
                         \App\Models\Viaje::where('conductor_id', $record->conductor_id)
-                            ->whereBetween('fecha_salida', [$record->fecha_inicio_corte . ' 00:00:00', $record->fecha_fin_corte . ' 23:59:59'])
+                            ->whereBetween('fecha_hora_salida', [$record->fecha_inicio_corte . ' 00:00:00', $record->fecha_fin_corte . ' 23:59:59'])
                             ->update(['liquidacion_id' => $record->id]);
                     }),
                 Tables\Actions\Action::make('reabrir_liquidacion')

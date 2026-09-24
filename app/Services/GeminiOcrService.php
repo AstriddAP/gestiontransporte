@@ -31,19 +31,18 @@ class GeminiOcrService
         - peso_salida_kg (solo el número decimal o null si no se encuentra)
         - observacion (el texto del campo de observaciones o notas que indique el destino/campo, o null si no hay)";
 
-        // Lista de modelos a probar en orden de prioridad
+        // Modelos activos y soportados según la API de tu cuenta
         $models = [
-            'gemini-3.6-flash',
+            'gemini-flash-latest',
             'gemini-3.5-flash',
             'gemini-3.5-flash-lite',
-            'gemini-2.0-flash',
-            'gemini-1.5-flash',
+            'gemini-3.6-flash',
         ];
         $json = null;
 
         foreach ($models as $model) {
             try {
-                $response = Http::withoutVerifying()->timeout(25)->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
+                $response = Http::withoutVerifying()->timeout(30)->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
                     'contents' => [
                         [
                             'parts' => [
