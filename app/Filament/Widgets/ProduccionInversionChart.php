@@ -14,10 +14,7 @@ class ProduccionInversionChart extends ChartWidget
 
     protected static ?int $sort = 2;
 
-    protected int | string | array $columnSpan = [
-        'default' => 3,
-        'xl' => 2,
-    ];
+    protected int | string | array $columnSpan = 1;
 
     public function getHeading(): string
     {
@@ -94,7 +91,9 @@ class ProduccionInversionChart extends ChartWidget
     {
         return RawJs::make(<<<JS
         {
-            maintainAspectRatio: false,
+            responsive: true,
+            maintainAspectRatio: true,
+            aspectRatio: 2,
             interaction: {
                 mode: 'index',
                 intersect: false

@@ -13,10 +13,7 @@ class DesgloseInversionChart extends ChartWidget
 
     protected static ?int $sort = 3;
 
-    protected int | string | array $columnSpan = [
-        'default' => 3,
-        'xl' => 1,
-    ];
+    protected int | string | array $columnSpan = 1;
 
     public function getHeading(): string
     {
@@ -66,26 +63,36 @@ class DesgloseInversionChart extends ChartWidget
     {
         return RawJs::make(<<<JS
         {
-            cutout: '72%',
-            maintainAspectRatio: false,
+            responsive: true,
+            maintainAspectRatio: true,
+            aspectRatio: 2,
+            cutout: '65%',
+            scales: {
+                x: {
+                    display: false
+                },
+                y: {
+                    display: false
+                }
+            },
             plugins: {
                 legend: {
                     display: true,
-                    position: 'bottom',
+                    position: 'top',
                     labels: {
                         usePointStyle: true,
                         boxWidth: 8,
                         boxHeight: 8,
-                        padding: 14,
+                        padding: 16,
                         font: {
-                            size: 12,
+                            size: 11,
                             weight: '500'
                         }
                     }
                 },
                 tooltip: {
                     padding: 12,
-                    cornerRadius: 10,
+                    cornerRadius: 8,
                     callbacks: {
                         label: function(context) {
                             var valor = Number(context.raw || 0).toLocaleString('es-PE', {
