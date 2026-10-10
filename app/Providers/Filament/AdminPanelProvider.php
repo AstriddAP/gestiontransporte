@@ -29,6 +29,7 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(asset('images/logo_blanco.webp'))
             ->brandName('Flotify')
             ->brandLogo(fn() => view('filament.brand'))
+            ->homeUrl(fn() => auth()->user()?->esConductor() ? \App\Filament\Resources\ConductorViajeResource::getUrl() : url('/'))
             ->login(\App\Filament\Pages\Auth\CustomLogin::class)
             ->userMenuItems([
                 'profile' => \Filament\Navigation\MenuItem::make()
@@ -46,11 +47,11 @@ class AdminPanelProvider extends PanelProvider
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
-                Pages\Dashboard::class,
+                \App\Filament\Pages\Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->widgets([
-                // Widgets por defecto eliminados (Bienvenida y Filament)
+                // Widgets descubiertos automáticamente
             ])
             ->middleware([
                 EncryptCookies::class,

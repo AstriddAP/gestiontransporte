@@ -118,6 +118,15 @@ class CustomLogin extends BaseLogin
             ->duration(3500)
             ->send();
 
+        if ($user->esConductor()) {
+            return new class implements LoginResponse {
+                public function toResponse($request)
+                {
+                    return redirect()->to(\App\Filament\Resources\ConductorViajeResource::getUrl());
+                }
+            };
+        }
+
         return app(LoginResponse::class);
     }
 }

@@ -27,7 +27,7 @@ class Conductor extends Model
     protected static function booted(): void
     {
         static::addGlobalScope('no_eliminados', function (Builder $builder) {
-            $builder->where('estado', '!=', '*');
+            $builder->where($builder->getModel()->getTable() . '.estado', '!=', '*');
         });
 
         static::creating(function (Conductor $conductor) {

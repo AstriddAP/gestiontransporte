@@ -27,7 +27,7 @@ class User extends Authenticatable
     protected static function booted(): void
     {
         static::addGlobalScope('no_eliminados', function (\Illuminate\Database\Eloquent\Builder $builder) {
-            $builder->where('estado', '!=', '*');
+            $builder->where($builder->getModel()->getTable() . '.estado', '!=', '*');
         });
     }
 

@@ -1,0 +1,342 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AbastecimientoPetroleo;
+use App\Models\GastoMaestranza;
+use App\Models\PrecioCartavio;
+use App\Models\Vehiculo;
+use App\Models\Viaje;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+
+class MetricasProduccionService
+{
+    /**
+     * Aplica filtro de empresa si el usuario no es de sistemas.
+     */
+    protected function aplicarFiltroEmpresa($query, ?string $tabla = null): void
+    {
+        $user = auth()->user();
+        if ($user && !$user->esSistemas() && $user->empresa_id) {
+            $columna = $tabla ? "{$tabla}.empresa_id" : 'empresa_id';
+            $query->where($columna, $user->empresa_id);
+        }
+    }
+
+    /**
+     * Obtiene la tarifa vigente por tonelada de Cartavio.
+     */
+    public function obtenerTarifaCartavio(): float
+    {
+        $tarifa = PrecioCartavio::latest('fecha_inicio_vigencia')->value('precio_por_tonelada');
+        return $tarifa ? (float) $tarifa : 6.04;
+    }
+
+    /**
+     * Obtiene el resumen general de producción e inversión.
+     */
+    public function obtenerResumen(?int $vehiculoId = null, ?string $fechaDesde = null, ?string $fechaHasta = null): array
+    {
+        $tarifaCartavio = $this->obtenerTarifaCartavio();
+
+        // 1. Query de Viajes
+        $viajesQuery = Viaje::query();
+        $this->aplicarFiltroEmpresa($viajesQuery, 'viajes');
+
+        if ($vehiculoId) {
+            $viajesQuery->whereHas('conductor', function ($q) use ($vehiculoId) {
+                $q->where('vehiculo_id', $vehiculoId);
+            });
+        }
+
+        if ($fechaDesde) {
+            $viajesQuery->whereDate('fecha_hora_salida', '>=', $fechaDesde);
+        }
+
+        if ($fechaHasta) {
+            $viajesQuery->whereDate('fecha_hora_salida', '<=', $fechaHasta);
+        }
+
+        $totalViajes = (int) $viajesQuery->count();
+        $totalKg = (float) $viajesQuery->sum('peso_neto_kg');
+        $totalTn = round($totalKg / 1000, 3);
+
+        // Producción
+        $produccionBruta = round($totalTn * $tarifaCartavio, 2);
+        $adicionalSeisPorciento = round($produccionBruta * 0.06, 2);
+        $produccionTotal = round($produccionBruta + $adicionalSeisPorciento, 2);
+
+        // Inversión: Combustible desde viajes
+        $gastoCombustible = (float) $viajesQuery->sum('costo_combustible_asignado');
+
+        // Inversión: Pago a Conductores (S/ 15 Lun-Vie, S/ 20 Sab-Dom)
+        $pagoConductor = (float) ($viajesQuery->clone()
+            ->selectRaw("SUM(CASE WHEN WEEKDAY(fecha_hora_salida) IN (5, 6) THEN 20 ELSE 15 END) as total_pago")
+            ->value('total_pago') ?? 0);
+
+        // Inversión: Gastos Maestranza
+        $gastosMaestranzaQuery = GastoMaestranza::query();
+        $this->aplicarFiltroEmpresa($gastosMaestranzaQuery, 'gasto_maestranzas');
+
+        if ($vehiculoId) {
+            $gastosMaestranzaQuery->where('vehiculo_id', $vehiculoId);
+        }
+
+        if ($fechaDesde) {
+            $gastosMaestranzaQuery->whereDate('fecha_gasto', '>=', $fechaDesde);
+        }
+
+        if ($fechaHasta) {
+            $gastosMaestranzaQuery->whereDate('fecha_gasto', '<=', $fechaHasta);
+        }
+
+        $gastoMaestranza = (float) $gastosMaestranzaQuery->sum('costo');
+
+        // Galones de Abastecimientos
+        $abastecimientosQuery = AbastecimientoPetroleo::query();
+        $this->aplicarFiltroEmpresa($abastecimientosQuery, 'abastecimiento_petroleos');
+
+        if ($vehiculoId) {
+            $abastecimientosQuery->whereHas('conductor', function ($q) use ($vehiculoId) {
+                $q->where('vehiculo_id', $vehiculoId);
+            });
+        }
+
+        if ($fechaDesde) {
+            $abastecimientosQuery->whereDate('fecha_hora_abastecimiento', '>=', $fechaDesde);
+        }
+
+        if ($fechaHasta) {
+            $abastecimientosQuery->whereDate('fecha_hora_abastecimiento', '<=', $fechaHasta);
+        }
+
+        $totalGalones = (float) $abastecimientosQuery->sum('cantidad_galones');
+
+        // Totales consolidados y desglose de facturación / detracciones
+        $inversionTotal = round($gastoCombustible + $gastoMaestranza + $pagoConductor, 2);
+        $utilidadNeta = round($produccionTotal - $inversionTotal, 2); // Utilidad neta directa en bolsillo (+6% - inversión)
+        $margenPorcentaje = $produccionTotal > 0 ? round(($utilidadNeta / $produccionTotal) * 100, 1) : 0;
+
+        // Facturación SUNAT y Detracciones
+        // Base imponible / flete
+        $subtotalFlete = $produccionBruta;
+        // Factura con 18% IGV
+        $igvFactura = round($subtotalFlete * 0.18, 2);
+        $facturaTotal = round($subtotalFlete + $igvFactura, 2);
+        // Detracción 12% (Banco de la Nación)
+        $detraccionBanco = round($subtotalFlete * 0.12, 2);
+        // Líquido directo al bolsillo (+6% sobre la base imponible)
+        $liquidoBolsillo = $produccionTotal;
+        // Utilidad total si se suma la detracción recuperada del Banco
+        $utilidadConDetraccion = round($utilidadNeta + $detraccionBanco, 2);
+
+        $promedioProduccionViaje = $totalViajes > 0 ? round($produccionTotal / $totalViajes, 2) : 0;
+        $promedioInversionViaje = $totalViajes > 0 ? round($inversionTotal / $totalViajes, 2) : 0;
+        $promedioUtilidadViaje = $totalViajes > 0 ? round($utilidadNeta / $totalViajes, 2) : 0;
+
+        return [
+            'total_viajes' => $totalViajes,
+            'total_toneladas' => $totalTn,
+            'tarifa_cartavio' => $tarifaCartavio,
+            // Desglose Factura / SUNAT
+            'subtotal_flete' => $subtotalFlete,
+            'igv_factura' => $igvFactura,
+            'factura_total' => $facturaTotal,
+            'detraccion_banco' => $detraccionBanco, // 12% al Banco de la Nación
+            'adicional_seis_porciento' => $adicionalSeisPorciento,
+            'produccion_total' => $produccionTotal, // Líquido directo (+6%)
+            'liquido_bolsillo' => $liquidoBolsillo,
+            // Inversión
+            'gasto_combustible' => round($gastoCombustible, 2),
+            'gasto_maestranza' => round($gastoMaestranza, 2),
+            'pago_conductor' => round($pagoConductor, 2),
+            'inversion_total' => $inversionTotal,
+            // Resultados
+            'utilidad_neta' => $utilidadNeta, // Ganancia limpia en bolsillo
+            'utilidad_con_detraccion' => $utilidadConDetraccion, // Bolsillo + Detracción en Banco
+            'margen_porcentaje' => $margenPorcentaje,
+            'total_galones' => round($totalGalones, 2),
+            'promedio_produccion_viaje' => $promedioProduccionViaje,
+            'promedio_inversion_viaje' => $promedioInversionViaje,
+            'promedio_utilidad_viaje' => $promedioUtilidadViaje,
+        ];
+    }
+
+    /**
+     * Agrupa la producción y costos semana por semana tal como se anota en la hoja de control.
+     */
+    public function obtenerDesgloseSemanal(?int $vehiculoId = null, ?string $fechaDesde = null, ?string $fechaHasta = null): Collection
+    {
+        $tarifaCartavio = $this->obtenerTarifaCartavio();
+
+        $viajesQuery = Viaje::query()->whereNotNull('fecha_hora_salida');
+        $this->aplicarFiltroEmpresa($viajesQuery, 'viajes');
+
+        if ($vehiculoId) {
+            $viajesQuery->whereHas('conductor', fn($q) => $q->where('vehiculo_id', $vehiculoId));
+        }
+
+        if ($fechaDesde) {
+            $viajesQuery->whereDate('fecha_hora_salida', '>=', $fechaDesde);
+        }
+
+        if ($fechaHasta) {
+            $viajesQuery->whereDate('fecha_hora_salida', '<=', $fechaHasta);
+        }
+
+        // Agrupar viajes por semana (lunes a domingo)
+        $viajes = $viajesQuery->orderBy('fecha_hora_salida', 'asc')->get();
+
+        $semanasAgrupadas = $viajes->groupBy(function (Viaje $viaje) {
+            $fecha = Carbon::parse($viaje->fecha_hora_salida);
+            return $fecha->startOfWeek(Carbon::MONDAY)->format('Y-m-d');
+        });
+
+        $resultado = collect();
+
+        foreach ($semanasAgrupadas as $lunesStr => $viajesSemana) {
+            $inicioSemana = Carbon::parse($lunesStr);
+            $finSemana = $inicioSemana->copy()->endOfWeek(Carbon::SUNDAY);
+
+            $fechaInicioFormat = $inicioSemana->format('d/m/Y');
+            $fechaFinFormat = $finSemana->format('d/m/Y');
+
+            $totalViajes = $viajesSemana->count();
+            $totalTn = round($viajesSemana->sum('peso_neto_kg') / 1000, 3);
+
+            $subtotalFlete = round($totalTn * $tarifaCartavio, 2);
+            $adicionalSeis = round($subtotalFlete * 0.06, 2);
+            $liquidoBolsillo = round($subtotalFlete + $adicionalSeis, 2);
+
+            $facturaTotal = round($subtotalFlete * 1.18, 2);
+            $detraccionDoce = round($subtotalFlete * 0.12, 2);
+
+            // Combustible de los viajes de esa semana
+            $gastoCombustible = (float) $viajesSemana->sum('costo_combustible_asignado');
+
+            // Pago conductor semana
+            $pagoConductor = 0;
+            foreach ($viajesSemana as $v) {
+                $dia = Carbon::parse($v->fecha_hora_salida)->dayOfWeek;
+                $pagoConductor += in_array($dia, [0, 6]) ? 20 : 15;
+            }
+
+            // Maestranza de esa semana
+            $maestranzaQuery = GastoMaestranza::query()
+                ->whereBetween('fecha_gasto', [$inicioSemana->format('Y-m-d'), $finSemana->format('Y-m-d')]);
+            $this->aplicarFiltroEmpresa($maestranzaQuery, 'gasto_maestranzas');
+            if ($vehiculoId) {
+                $maestranzaQuery->where('vehiculo_id', $vehiculoId);
+            }
+            $gastoMaestranza = (float) $maestranzaQuery->sum('costo');
+
+            $inversionSemana = round($gastoCombustible + $gastoMaestranza + $pagoConductor, 2);
+            $saldoNetoBolsillo = round($liquidoBolsillo - $inversionSemana, 2);
+
+            $resultado->push([
+                'semana_label' => "Semana del {$fechaInicioFormat} al {$fechaFinFormat}",
+                'inicio' => $inicioSemana->format('Y-m-d'),
+                'fin' => $finSemana->format('Y-m-d'),
+                'viajes' => $totalViajes,
+                'toneladas' => $totalTn,
+                'subtotal_flete' => $subtotalFlete,
+                'factura_total' => $facturaTotal,
+                'detraccion_banco' => $detraccionDoce,
+                'liquido_bolsillo' => $liquidoBolsillo,
+                'gasto_combustible' => $gastoCombustible,
+                'gasto_maestranza' => $gastoMaestranza,
+                'pago_conductor' => $pagoConductor,
+                'inversion_total' => $inversionSemana,
+                'saldo_neto' => $saldoNetoBolsillo,
+            ]);
+        }
+
+        return $resultado;
+    }
+
+    /**
+     * Obtiene la comparativa mensual (Producción vs Inversión vs Utilidad) para gráficos.
+     */
+    public function obtenerComparativoMensual(?int $vehiculoId = null, int $meses = 6): array
+    {
+        $labels = [];
+        $produccionData = [];
+        $inversionData = [];
+        $utilidadData = [];
+
+        $fechaFin = Carbon::now()->endOfMonth();
+        $fechaInicio = Carbon::now()->subMonths($meses - 1)->startOfMonth();
+
+        $cursor = $fechaInicio->copy();
+        while ($cursor <= $fechaFin) {
+            $mesInicio = $cursor->copy()->startOfMonth()->format('Y-m-d');
+            $mesFin = $cursor->copy()->endOfMonth()->format('Y-m-d');
+
+            $resumen = $this->obtenerResumen($vehiculoId, $mesInicio, $mesFin);
+
+            $nombreMes = ucfirst($cursor->translatedFormat('M Y'));
+            $labels[] = $nombreMes;
+            $produccionData[] = $resumen['produccion_total'];
+            $inversionData[] = $resumen['inversion_total'];
+            $utilidadData[] = $resumen['utilidad_neta'];
+
+            $cursor->addMonth();
+        }
+
+        return [
+            'labels' => $labels,
+            'produccion' => $produccionData,
+            'inversion' => $inversionData,
+            'utilidad' => $utilidadData,
+        ];
+    }
+
+    /**
+     * Obtiene el desglose de inversión para gráficos circulares.
+     */
+    public function obtenerDesgloseInversion(?int $vehiculoId = null, ?string $fechaDesde = null, ?string $fechaHasta = null): array
+    {
+        $resumen = $this->obtenerResumen($vehiculoId, $fechaDesde, $fechaHasta);
+
+        return [
+            'labels' => ['Petróleo / Combustible', 'Maestranza y Repuestos', 'Pago a Conductores'],
+            'data' => [
+                $resumen['gasto_combustible'],
+                $resumen['gasto_maestranza'],
+                $resumen['pago_conductor'],
+            ],
+            'total' => $resumen['inversion_total'],
+        ];
+    }
+
+    /**
+     * Obtiene el ranking comparativo de todos los vehículos.
+     */
+    public function obtenerRankingVehiculos(?string $fechaDesde = null, ?string $fechaHasta = null): Collection
+    {
+        $vehiculosQuery = Vehiculo::with(['conductor', 'empresa']);
+        $this->aplicarFiltroEmpresa($vehiculosQuery, 'vehiculos');
+
+        $vehiculos = $vehiculosQuery->get();
+
+        return $vehiculos->map(function (Vehiculo $vehiculo) use ($fechaDesde, $fechaHasta) {
+            $resumen = $this->obtenerResumen($vehiculo->id, $fechaDesde, $fechaHasta);
+
+            return [
+                'id' => $vehiculo->id,
+                'placa' => $vehiculo->placa,
+                'conductor' => $vehiculo->conductor ? $vehiculo->conductor->nombres_apellidos : 'Sin Conductor Asignado',
+                'empresa' => $vehiculo->empresa?->razon_social ?? '-',
+                'viajes' => $resumen['total_viajes'],
+                'toneladas' => $resumen['total_toneladas'],
+                'produccion' => $resumen['produccion_total'],
+                'gasto_combustible' => $resumen['gasto_combustible'],
+                'gasto_maestranza' => $resumen['gasto_maestranza'],
+                'inversion' => $resumen['inversion_total'],
+                'utilidad' => $resumen['utilidad_neta'],
+                'margen' => $resumen['margen_porcentaje'],
+            ];
+        })->sortByDesc('produccion')->values();
+    }
+}
