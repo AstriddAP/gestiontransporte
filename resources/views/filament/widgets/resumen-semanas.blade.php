@@ -17,7 +17,7 @@
             Suma acumulada por semanas: Flete base, Factura (+18% IGV), Detracción (12% al Banco) y Cobro Líquido (+6% al bolsillo).
         </x-slot>
 
-        <!-- Bloque Explicativo del Flujo Financiero -->
+        <!-- Bloque Explicativo del Flujo Financiero Nativo Filament -->
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-5 p-4 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10">
             <div>
                 <p class="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">1. Subtotal Fletes</p>
@@ -62,7 +62,7 @@
 
         <!-- Tabla Semanal -->
         <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-white/10">
-            <table class="w-full text-left text-sm divide-y divide-gray-200 dark:divide-white/10">
+            <table class="w-full text-left text-sm divide-y divide-gray-200 dark:border-white/10">
                 <thead class="bg-gray-100 dark:bg-white/5 text-xs uppercase font-semibold text-gray-700 dark:text-gray-300">
                     <tr>
                         <th class="px-4 py-3">Semana / Periodo</th>

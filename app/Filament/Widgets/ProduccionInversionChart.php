@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\Vehiculo;
 use App\Services\MetricasProduccionService;
+use Filament\Support\RawJs;
 use Filament\Widgets\ChartWidget;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
 
@@ -41,25 +42,43 @@ class ProduccionInversionChart extends ChartWidget
         return [
             'datasets' => [
                 [
-                    'label' => 'Producción (S/)',
+                    'label' => 'Producción Neta (+6%)',
                     'data' => $historico['produccion'],
-                    'backgroundColor' => 'rgba(16, 185, 129, 0.85)', // Emerald
                     'borderColor' => '#10b981',
-                    'borderRadius' => 4,
+                    'backgroundColor' => 'rgba(16, 185, 129, 0.15)',
+                    'fill' => true,
+                    'tension' => 0.4,
+                    'pointBackgroundColor' => '#10b981',
+                    'pointBorderColor' => '#ffffff',
+                    'pointBorderWidth' => 2,
+                    'pointRadius' => 4,
+                    'pointHoverRadius' => 7,
                 ],
                 [
-                    'label' => 'Inversión (S/)',
+                    'label' => 'Inversión Total (Gastos)',
                     'data' => $historico['inversion'],
-                    'backgroundColor' => 'rgba(239, 68, 68, 0.85)', // Red
-                    'borderColor' => '#ef4444',
-                    'borderRadius' => 4,
+                    'borderColor' => '#f43f5e',
+                    'backgroundColor' => 'rgba(244, 63, 94, 0.12)',
+                    'fill' => true,
+                    'tension' => 0.4,
+                    'pointBackgroundColor' => '#f43f5e',
+                    'pointBorderColor' => '#ffffff',
+                    'pointBorderWidth' => 2,
+                    'pointRadius' => 4,
+                    'pointHoverRadius' => 7,
                 ],
                 [
-                    'label' => 'Utilidad Neta (S/)',
+                    'label' => 'Ganancia Neta en Bolsillo',
                     'data' => $historico['utilidad'],
-                    'backgroundColor' => 'rgba(6, 182, 212, 0.85)', // Cyan
                     'borderColor' => '#06b6d4',
-                    'borderRadius' => 4,
+                    'backgroundColor' => 'rgba(6, 182, 212, 0.20)',
+                    'fill' => true,
+                    'tension' => 0.4,
+                    'pointBackgroundColor' => '#06b6d4',
+                    'pointBorderColor' => '#ffffff',
+                    'pointBorderWidth' => 2,
+                    'pointRadius' => 5,
+                    'pointHoverRadius' => 8,
                 ],
             ],
             'labels' => $historico['labels'],
@@ -68,31 +87,69 @@ class ProduccionInversionChart extends ChartWidget
 
     protected function getType(): string
     {
-        return 'bar';
+        return 'line';
     }
 
-    protected function getOptions(): array
+    protected function getOptions(): RawJs
     {
-        return [
-            'plugins' => [
-                'legend' => [
-                    'display' => true,
-                    'position' => 'top',
-                ],
-                'tooltip' => [
-                    'callbacks' => [
-                        'label' => "function(context) { return context.dataset.label + ': S/ ' + Number(context.raw).toLocaleString('es-PE', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }",
-                    ],
-                ],
-            ],
-            'scales' => [
-                'y' => [
-                    'beginAtZero' => true,
-                    'ticks' => [
-                        'callback' => "function(value) { return 'S/ ' + value.toLocaleString('es-PE'); }",
-                    ],
-                ],
-            ],
-        ];
+        return RawJs::make(<<<JS
+        {
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false
+            },
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                    labels: {
+                        usePointStyle: true,
+                        boxWidth: 8,
+                        boxHeight: 8,
+                        padding: 16,
+                        font: {
+                            size: 12,
+                            weight: '600'
+                        }
+                    }
+                },
+                tooltip: {
+                    padding: 12,
+                    cornerRadius: 10,
+                    callbacks: {
+                        label: function(context) {
+                            var valor = Number(context.raw || 0).toLocaleString('es-PE', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            });
+                            return '  ' + (context.dataset.label || '') + ': S/ ' + valor;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: {
+                        display: false
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(156, 163, 175, 0.10)'
+                    },
+                    ticks: {
+                        callback: function(value) {
+                            return 'S/ ' + Number(value).toLocaleString('es-PE');
+                        },
+                        font: {
+                            size: 11
+                        }
+                    }
+                }
+            }
+        }
+        JS);
     }
 }

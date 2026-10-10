@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Services\MetricasProduccionService;
+use Filament\Support\RawJs;
 use Filament\Widgets\ChartWidget;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
 
@@ -38,11 +39,18 @@ class DesgloseInversionChart extends ChartWidget
                     'label' => 'Monto (S/)',
                     'data' => $desglose['data'],
                     'backgroundColor' => [
-                        '#f59e0b', // Amber - Combustible
-                        '#ef4444', // Red - Maestranza
-                        '#06b6d4', // Cyan - Pago Conductores
+                        '#f59e0b', // Amber 500 - Combustible
+                        '#f43f5e', // Rose 500 - Maestranza
+                        '#0284c7', // Sky 600 - Pago Conductores
                     ],
-                    'hoverOffset' => 6,
+                    'hoverBackgroundColor' => [
+                        '#d97706',
+                        '#e11d48',
+                        '#0369a1',
+                    ],
+                    'borderWidth' => 2,
+                    'borderColor' => '#ffffff',
+                    'hoverOffset' => 8,
                 ],
             ],
             'labels' => $desglose['labels'],
@@ -54,20 +62,42 @@ class DesgloseInversionChart extends ChartWidget
         return 'doughnut';
     }
 
-    protected function getOptions(): array
+    protected function getOptions(): RawJs
     {
-        return [
-            'plugins' => [
-                'legend' => [
-                    'display' => true,
-                    'position' => 'bottom',
-                ],
-                'tooltip' => [
-                    'callbacks' => [
-                        'label' => "function(context) { return ' ' + context.label + ': S/ ' + Number(context.raw).toLocaleString('es-PE', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }",
-                    ],
-                ],
-            ],
-        ];
+        return RawJs::make(<<<JS
+        {
+            cutout: '72%',
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'bottom',
+                    labels: {
+                        usePointStyle: true,
+                        boxWidth: 8,
+                        boxHeight: 8,
+                        padding: 14,
+                        font: {
+                            size: 12,
+                            weight: '500'
+                        }
+                    }
+                },
+                tooltip: {
+                    padding: 12,
+                    cornerRadius: 10,
+                    callbacks: {
+                        label: function(context) {
+                            var valor = Number(context.raw || 0).toLocaleString('es-PE', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            });
+                            return '  ' + (context.label || '') + ': S/ ' + valor;
+                        }
+                    }
+                }
+            }
+        }
+        JS);
     }
 }

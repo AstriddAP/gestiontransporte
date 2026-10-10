@@ -11,7 +11,7 @@ class ResumenSemanasWidget extends Widget
 {
     use InteractsWithPageFilters;
 
-    protected static ?int $sort = 5;
+    protected static ?int $sort = 4;
 
     protected int | string | array $columnSpan = 'full';
 
