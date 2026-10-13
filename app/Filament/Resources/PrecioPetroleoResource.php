@@ -29,7 +29,8 @@ class PrecioPetroleoResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->esSistemas() ?? false;
+        $user = auth()->user();
+        return $user?->esSistemas() || $user?->esGerencia();
     }
 
     public static function canEdit($record): bool

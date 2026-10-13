@@ -156,13 +156,25 @@ class ConductorResource extends Resource
                     ->form([
                         Forms\Components\TextInput::make('username')
                             ->label('Nombre de usuario (Login)')
-                            ->default(fn(Conductor $record) => $record->user?->name ?? $record->dni)
+                            ->default(function (Conductor $record) {
+                                if ($record->user?->name) {
+                                    return $record->user->name;
+                                }
+                                $primerNombre = explode(' ', trim($record->nombres))[0] ?? $record->dni;
+                                return strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $primerNombre));
+                            })
                             ->required()
                             ->maxLength(50)
                             ->helperText('Con este identificador iniciará sesión en el sistema.'),
                         Forms\Components\TextInput::make('password')
                             ->label('Contraseña')
-                            ->default(fn(Conductor $record) => $record->user?->password_visible ?? $record->dni)
+                            ->default(function (Conductor $record) {
+                                if ($record->user?->password_visible) {
+                                    return $record->user->password_visible;
+                                }
+                                $primerNombre = explode(' ', trim($record->nombres))[0] ?? $record->dni;
+                                return strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $primerNombre));
+                            })
                             ->required()
                             ->helperText('Contraseña inicial para el conductor.'),
                     ])
