@@ -5,24 +5,60 @@
 <meta name="apple-mobile-web-app-title" content="Flotify">
 <link rel="apple-touch-icon" href="/images/logo_blanco.webp">
 
-<!-- Tarjeta PWA: Lado derecho superior con margen equilibrado en pantalla grande (desktop), e inferior en móvil -->
-<div id="pwa-install-banner" class="fixed bottom-3 inset-x-3 md:bottom-auto md:top-8 md:right-8 md:inset-x-auto z-[9999] hidden max-w-sm w-full transition-all duration-300">
-    <div class="bg-[#18181b]/95 backdrop-blur-md text-white rounded-2xl shadow-2xl border border-slate-700/60 p-4">
-        <div class="flex items-start justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <img src="/images/logo_blanco.webp" alt="Flotify" class="w-10 h-10 object-contain rounded-xl bg-slate-900 border border-slate-700/50 p-1 flex-shrink-0">
-                <div>
-                    <h4 class="font-bold text-sm text-slate-100">Flotify Transporte</h4>
-                    <p class="text-xs text-slate-400">gestiontransporte.com</p>
+<!-- Tarjeta PWA: Lado derecho superior con margen garantizado mediante estilos directos -->
+<style>
+    .pwa-container-box {
+        position: fixed !important;
+        z-index: 99999 !important;
+        max-width: 380px !important;
+        width: calc(100% - 32px) !important;
+        top: 28px !important;
+        right: 28px !important;
+        left: auto !important;
+        bottom: auto !important;
+    }
+
+    @media (max-width: 640px) {
+        .pwa-container-box {
+            top: auto !important;
+            bottom: 16px !important;
+            left: 16px !important;
+            right: 16px !important;
+            width: auto !important;
+            max-width: none !important;
+        }
+    }
+</style>
+<div id="pwa-install-banner" class="pwa-container-box hidden transition-all duration-300">
+    <div style="background-color: #18191c; border-radius: 14px; box-shadow: 0 20px 30px rgba(0, 0, 0, 0.7); padding: 16px; color: white; border: 1px solid rgba(255, 255, 255, 0.08); font-family: inherit;">
+        <!-- Cabecera con Logo original limpio sin bordes -->
+        <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                <img src="/images/logo_blanco.webp" alt="Flotify" style="width: 44px; height: 44px; object-fit: contain; border-radius: 10px; flex-shrink: 0;">
+                <div style="min-width: 0;">
+                    <h4 style="margin: 0; font-size: 14px; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Flotify Transporte</h4>
+                    <p style="margin: 2px 0 0 0; font-size: 12px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">flotify.nexa-apps.dev</p>
                 </div>
             </div>
-            <button id="pwa-close-btn" class="text-slate-400 hover:text-white p-1 text-sm leading-none" onclick="dismissPwaBanner()">✕</button>
+            <button id="pwa-close-btn" style="background: none; border: none; color: #94a3b8; font-size: 16px; cursor: pointer; padding: 2px; line-height: 1;" onclick="dismissPwaBanner()">✕</button>
         </div>
-        <p class="text-xs text-slate-300 mt-2.5 leading-relaxed">
-            Mejora tu experiencia. Instala nuestra app o crea un acceso directo en tu pantalla.
+
+        <!-- Subtítulo superior -->
+        <div style="margin-top: 14px; font-size: 13px; color: #f1f5f9; font-weight: 500;">
+            Flotify Transporte
+        </div>
+
+        <!-- Línea separadora sutil -->
+        <div style="height: 1px; background-color: rgba(255, 255, 255, 0.08); margin: 10px 0;"></div>
+
+        <!-- Texto descriptivo idéntico al de Atenea -->
+        <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #cbd5e1;">
+            Flotify Transporte » Mejora tu experiencia con Flotify. Instala nuestra app o crea un acceso directo
         </p>
-        <div class="mt-3.5 flex justify-end">
-            <button id="pwa-install-btn" class="bg-[#38bdf8] hover:bg-[#0284c7] text-slate-950 font-bold px-5 py-2 rounded-xl text-xs tracking-wider uppercase shadow-md transition-all">
+
+        <!-- Botón INSTALAR idéntico -->
+        <div style="margin-top: 16px; display: flex; justify-content: flex-end;">
+            <button id="pwa-install-btn" style="background-color: #93c5fd; color: #0f172a; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; padding: 8px 24px; cursor: pointer; letter-spacing: 0.5px; transition: background-color 0.2s;">
                 INSTALAR
             </button>
         </div>
@@ -35,33 +71,54 @@
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
             navigator.serviceWorker.register('/sw.js').catch(err => {
-                console.log('SW registration failed: ', err);
+                console.log('SW registration note: ', err);
             });
         });
     }
 
+    // Escuchar el evento nativo en navegadores compatibles
     window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredPrompt = e;
-        
-        // Mostrar el banner de instalación si no fue cerrado previamente
-        if (!localStorage.getItem('pwa_banner_dismissed')) {
+        showPwaBanner();
+    });
+
+    // En HTTP (o entornos locales donde el navegador restringe el prompt nativo a HTTPS):
+    // Forzamos la visualización del banner para que siempre esté disponible
+    window.addEventListener('DOMContentLoaded', () => {
+        setTimeout(() => {
+            // No mostrar si ya está instalado en modo aplicación standalone
+            if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+                return;
+            }
+            showPwaBanner();
+        }, 800);
+    });
+
+    function showPwaBanner() {
+        if (!sessionStorage.getItem('pwa_banner_closed')) {
             const banner = document.getElementById('pwa-install-banner');
             if (banner) {
                 banner.classList.remove('hidden');
             }
         }
-    });
+    }
 
     document.getElementById('pwa-install-btn')?.addEventListener('click', async () => {
         if (deferredPrompt) {
             deferredPrompt.prompt();
-            const { outcome } = await deferredPrompt.userChoice;
+            const {
+                outcome
+            } = await deferredPrompt.userChoice;
             deferredPrompt = null;
             dismissPwaBanner();
         } else {
-            // Instrucción amigable si el navegador no soporta el prompt automático directo (ej. iOS Safari)
-            alert('Para instalar en iPhone: presiona el botón Compartir de Safari y selecciona "Agregar a pantalla de inicio".');
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            if (isIOS) {
+                alert('Para instalar en iPhone: pulsa el botón Compartir de Safari y selecciona "Agregar a pantalla de inicio".');
+            } else {
+                alert('Instalación en Navegador:\n1. Pulsa en los 3 puntos (menú de tu navegador) o en el icono de instalar en la barra superior.\n2. Selecciona "Instalar Flotify" o "Crear acceso directo".\n(En producción con HTTPS se instalará de forma 100% automática).');
+            }
         }
     });
 
@@ -70,6 +127,6 @@
         if (banner) {
             banner.classList.add('hidden');
         }
-        localStorage.setItem('pwa_banner_dismissed', 'true');
+        sessionStorage.setItem('pwa_banner_closed', 'true');
     }
 </script>
