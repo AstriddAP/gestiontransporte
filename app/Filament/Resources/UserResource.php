@@ -4,7 +4,6 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\UserResource\Pages;
 use App\Models\Empresa;
-use App\Models\Modulo;
 use App\Models\Permiso;
 use App\Models\Rol;
 use App\Models\User;
@@ -45,39 +44,55 @@ class UserResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Select::make('empresa_id')
-                    ->label('Empresa Perteneciente')
-                    ->relationship('empresa', 'razon_social')
-                    ->searchable()
-                    ->preload()
-                    ->required(),
-                Forms\Components\Select::make('rol_id')
-                    ->label('Rol / Cargo')
-                    ->relationship('rol', 'nombre')
-                    ->required(),
-                Forms\Components\TextInput::make('name')
-                    ->label('Usuario / Username')
-                    ->required()
-                    ->unique(ignoreRecord: true),
-                Forms\Components\TextInput::make('email')
-                    ->label('Correo Electrónico')
-                    ->email()
-                    ->required()
-                    ->unique(ignoreRecord: true),
-                Forms\Components\TextInput::make('password')
-                    ->label('Contraseña')
-                    ->password()
-                    ->dehydrated(fn($state) => filled($state))
-                    ->required(fn(string $context): bool => $context === 'create'),
-                Forms\Components\Select::make('estado')
-                    ->label('Estado')
-                    ->options([
-                        'A' => 'Activo',
-                        'I' => 'Inactivo',
-                    ])
-                    ->default('A')
-                    ->required(),
-            ])->columns(2);
+                Forms\Components\Section::make('Datos del Usuario')
+                    ->schema([
+                        Forms\Components\Select::make('empresa_id')
+                            ->label('Empresa Perteneciente')
+                            ->relationship('empresa', 'razon_social')
+                            ->searchable()
+                            ->preload()
+                            ->required(),
+                        Forms\Components\Select::make('rol_id')
+                            ->label('Rol / Cargo')
+                            ->relationship('rol', 'nombre')
+                            ->helperText('Hereda automáticamente todos los permisos definidos para este rol.')
+                            ->required(),
+                        Forms\Components\TextInput::make('name')
+                            ->label('Usuario / Username')
+                            ->required()
+                            ->unique(ignoreRecord: true),
+                        Forms\Components\TextInput::make('email')
+                            ->label('Correo Electrónico')
+                            ->email()
+                            ->required()
+                            ->unique(ignoreRecord: true),
+                        Forms\Components\TextInput::make('password')
+                            ->label('Contraseña')
+                            ->password()
+                            ->dehydrated(fn($state) => filled($state))
+                            ->required(fn(string $context): bool => $context === 'create'),
+                        Forms\Components\Select::make('estado')
+                            ->label('Estado')
+                            ->options([
+                                'A' => 'Activo',
+                                'I' => 'Inactivo',
+                            ])
+                            ->default('A')
+                            ->required(),
+                    ])->columns(2),
+
+                Forms\Components\Section::make('Permisos Especiales / Adicionales')
+                    ->description('Opcional: Si este usuario en específico necesita permisos extraordinarios fuera de los que ya tiene su Rol.')
+                    ->collapsed()
+                    ->schema([
+                        Forms\Components\CheckboxList::make('permisos')
+                            ->relationship('permisos', 'nombre')
+                            ->columns(3)
+                            ->gridDirection('row')
+                            ->bulkToggleable()
+                            ->helperText('Solo márcalos si quieres darle una excepción individual a este usuario.'),
+                    ]),
+            ]);
     }
 
     public static function table(Table $table): Table

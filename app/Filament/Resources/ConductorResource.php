@@ -86,15 +86,6 @@ class ConductorResource extends Resource
                     ->searchable()
                     ->preload()
                     ->nullable(),
-                Forms\Components\Select::make('user_id')
-                    ->label('Usuario de Acceso a la App')
-                    ->relationship('user', 'name', function (Builder $query) {
-                        $query->where('rol_id', 3);
-                    })
-                    ->searchable()
-                    ->preload()
-                    ->nullable()
-                    ->helperText('Usuario con el que el conductor ingresa a la aplicación para registrar viajes.'),
                 Forms\Components\Select::make('estado')
                     ->label('Estado')
                     ->options([
@@ -158,7 +149,7 @@ class ConductorResource extends Resource
                     ->label('Dar Acceso')
                     ->icon('heroicon-o-key')
                     ->color('success')
-                    ->visible(fn(Conductor $record) => \Filament\Facades\Filament::auth()->user()?->esSistemas() && (is_null($record->user_id) || $record->user?->estado !== 'A'))
+                    ->visible(fn(Conductor $record) => (\Filament\Facades\Filament::auth()->user()?->esSistemas() || \Filament\Facades\Filament::auth()->user()?->esGerencia()) && (is_null($record->user_id) || $record->user?->estado !== 'A'))
                     ->modalHeading(fn(Conductor $record) => "Habilitar acceso para {$record->nombres_apellidos}")
                     ->modalDescription('Define el nombre de usuario y la contraseña para que el conductor ingrese a la aplicación.')
                     ->modalSubmitActionLabel('Crear / Activar Acceso')
@@ -179,6 +170,10 @@ class ConductorResource extends Resource
                         $username = trim($data['username']);
                         $password = trim($data['password']);
 
+                        // Obtener el ID del rol conductor por slug o fallback
+                        $rolConductor = \App\Models\Rol::where('slug', \App\Models\Rol::CONDUCTOR)->first();
+                        $rolId = $rolConductor ? $rolConductor->id : 3;
+
                         // Si ya tiene un usuario vinculado, actualizarlo
                         if ($record->user_id && $record->user) {
                             $user = $record->user;
@@ -189,7 +184,7 @@ class ConductorResource extends Resource
 
                         $user->name = $username;
                         $user->empresa_id = $record->empresa_id;
-                        $user->rol_id = 3; // Rol Conductor
+                        $user->rol_id = $rolId;
                         $user->email = $user->email ?: ($record->dni . '@gestiontransporte.com');
                         $user->password = $password; // Mutator de User genera hash y guarda password_visible
                         $user->estado = 'A';
@@ -210,7 +205,7 @@ class ConductorResource extends Resource
                     ->label('Revocar Acceso')
                     ->icon('heroicon-o-lock-closed')
                     ->color('warning')
-                    ->visible(fn(Conductor $record) => \Filament\Facades\Filament::auth()->user()?->esSistemas() && !is_null($record->user_id) && $record->user?->estado === 'A')
+                    ->visible(fn(Conductor $record) => (\Filament\Facades\Filament::auth()->user()?->esSistemas() || \Filament\Facades\Filament::auth()->user()?->esGerencia()) && !is_null($record->user_id) && $record->user?->estado === 'A')
                     ->requiresConfirmation()
                     ->modalHeading('¿Revocar acceso al conductor?')
                     ->modalDescription('El usuario pasará a estado Inactivo (I) y no podrá ingresar al sistema.')

@@ -50,11 +50,6 @@ class User extends Authenticatable
         return $this->belongsTo(Rol::class);
     }
 
-    public function modulos(): BelongsToMany
-    {
-        return $this->belongsToMany(Modulo::class, 'usuario_modulo', 'user_id', 'modulo_id')->withTimestamps();
-    }
-
     public function permisos(): BelongsToMany
     {
         return $this->belongsToMany(Permiso::class, 'usuario_permiso', 'user_id', 'permiso_id')->withTimestamps();
@@ -67,17 +62,17 @@ class User extends Authenticatable
 
     public function esSistemas(): bool
     {
-        return (int) $this->rol_id === 1;
+        return $this->rol?->slug === Rol::SISTEMAS || (int) $this->rol_id === 1;
     }
 
     public function esGerencia(): bool
     {
-        return (int) $this->rol_id === 2;
+        return $this->rol?->slug === Rol::GERENCIA || (int) $this->rol_id === 2;
     }
 
     public function esConductor(): bool
     {
-        return (int) $this->rol_id === 3;
+        return $this->rol?->slug === Rol::CONDUCTOR || (int) $this->rol_id === 3;
     }
 
     public function getNombreMostrarAttribute(): string
@@ -95,7 +90,8 @@ class User extends Authenticatable
             return true;
         }
 
-        return $this->modulos()->where('slug', $slug)->exists();
+        // Si tiene permiso específico del módulo (ej. 'viajes.ver', 'viajes.crear') o el slug directo
+        return $this->tienePermiso("{$slug}.ver") || $this->tienePermiso($slug);
     }
 
     public function tienePermiso(string $slug): bool
@@ -104,7 +100,13 @@ class User extends Authenticatable
             return true;
         }
 
-        return $this->permisos()->where('slug', $slug)->exists();
+        // 1. Permiso heredado automáticamente de su Rol
+        if ($this->rol && $this->rol->permisos()->where('permisos.slug', $slug)->where('permisos.estado', 'A')->exists()) {
+            return true;
+        }
+
+        // 2. Permiso individual directo asignado al usuario
+        return $this->permisos()->where('permisos.slug', $slug)->where('permisos.estado', 'A')->exists();
     }
 
     public function setPasswordAttribute($value): void

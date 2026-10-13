@@ -29,4 +29,9 @@ class Permiso extends Model
     {
         return $this->belongsToMany(User::class, 'usuario_permiso', 'permiso_id', 'user_id');
     }
+
+    public function roles(): BelongsToMany
+    {
+        return $this->belongsToMany(Rol::class, 'rol_permiso', 'permiso_id', 'rol_id');
+    }
 }
