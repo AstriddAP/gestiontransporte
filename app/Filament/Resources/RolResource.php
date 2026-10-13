@@ -19,7 +19,7 @@ class RolResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-identification';
 
-    protected static ?string $navigationLabel = 'Roles y Cargos';
+    protected static ?string $navigationLabel = 'Roles';
 
     protected static ?string $modelLabel = 'Rol';
 
