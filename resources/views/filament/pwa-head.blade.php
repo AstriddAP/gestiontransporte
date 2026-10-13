@@ -5,22 +5,27 @@
 <meta name="apple-mobile-web-app-title" content="Flotify">
 <link rel="apple-touch-icon" href="/images/logo_blanco.webp">
 
-<!-- Banner emergente de Instalación PWA idéntico al solicitado -->
-<div id="pwa-install-banner" class="fixed top-4 right-4 z-[9999] hidden max-w-sm w-full bg-slate-900 text-white rounded-xl shadow-2xl border border-cyan-500/30 p-4 transition-all duration-300">
-    <div class="flex items-start justify-between gap-3">
-        <div class="flex items-center gap-3">
-            <img src="/images/logo_blanco.webp" alt="Logo" class="w-10 h-10 object-contain rounded-lg bg-slate-800 p-1">
-            <div>
-                <h4 class="font-bold text-sm text-cyan-400">Flotify Transporte</h4>
-                <p class="text-xs text-slate-300">Mejora tu experiencia. Instala nuestra app o crea un acceso directo en tu pantalla.</p>
+<!-- Tarjeta PWA: Lado derecho superior con margen equilibrado en pantalla grande (desktop), e inferior en móvil -->
+<div id="pwa-install-banner" class="fixed bottom-3 inset-x-3 md:bottom-auto md:top-8 md:right-8 md:inset-x-auto z-[9999] hidden max-w-sm w-full transition-all duration-300">
+    <div class="bg-[#18181b]/95 backdrop-blur-md text-white rounded-2xl shadow-2xl border border-slate-700/60 p-4">
+        <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <img src="/images/logo_blanco.webp" alt="Flotify" class="w-10 h-10 object-contain rounded-xl bg-slate-900 border border-slate-700/50 p-1 flex-shrink-0">
+                <div>
+                    <h4 class="font-bold text-sm text-slate-100">Flotify Transporte</h4>
+                    <p class="text-xs text-slate-400">gestiontransporte.com</p>
+                </div>
             </div>
+            <button id="pwa-close-btn" class="text-slate-400 hover:text-white p-1 text-sm leading-none" onclick="dismissPwaBanner()">✕</button>
         </div>
-        <button id="pwa-close-btn" class="text-slate-400 hover:text-white text-xs p-1" onclick="dismissPwaBanner()">✕</button>
-    </div>
-    <div class="mt-3 flex justify-end">
-        <button id="pwa-install-btn" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-4 py-1.5 rounded-lg text-xs shadow-md uppercase tracking-wider transition-all">
-            INSTALAR
-        </button>
+        <p class="text-xs text-slate-300 mt-2.5 leading-relaxed">
+            Mejora tu experiencia. Instala nuestra app o crea un acceso directo en tu pantalla.
+        </p>
+        <div class="mt-3.5 flex justify-end">
+            <button id="pwa-install-btn" class="bg-[#38bdf8] hover:bg-[#0284c7] text-slate-950 font-bold px-5 py-2 rounded-xl text-xs tracking-wider uppercase shadow-md transition-all">
+                INSTALAR
+            </button>
+        </div>
     </div>
 </div>
 
