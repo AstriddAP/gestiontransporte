@@ -65,7 +65,10 @@ class DatabaseSeeder extends Seeder
         );
 
         PrecioPetroleo::firstOrCreate(
-            ['fecha_inicio_vigencia' => '2026-08-10'],
+            [
+                'empresa_id' => 1,
+                'fecha_inicio_vigencia' => '2026-08-10',
+            ],
             [
                 'precio_por_galon' => 25.69,
                 'fecha_fin_vigencia' => null,

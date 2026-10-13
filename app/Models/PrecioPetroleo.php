@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PrecioPetroleo extends Model
 {
@@ -14,11 +15,16 @@ class PrecioPetroleo extends Model
     protected static function booted(): void
     {
         static::creating(function (PrecioPetroleo $nuevo) {
+            if (empty($nuevo->empresa_id)) {
+                $nuevo->empresa_id = auth()->user()?->empresa_id ?? 1;
+            }
+
             $nuevo->fecha_fin_vigencia = null;
 
-            // Al crear un nuevo precio, cerramos la vigencia del anterior
+            // Al crear un nuevo precio, cerramos la vigencia del anterior de la misma empresa
             $fechaInicio = \Carbon\Carbon::parse($nuevo->fecha_inicio_vigencia);
             $anterior = PrecioPetroleo::whereNull('fecha_fin_vigencia')
+                ->where('empresa_id', $nuevo->empresa_id)
                 ->latest('fecha_inicio_vigencia')
                 ->first();
 
@@ -30,7 +36,14 @@ class PrecioPetroleo extends Model
         });
 
         static::saved(function () {
-            app(\App\Services\ProrrateoCombustibleService::class)->recalcularTodos();
+            if (class_exists(\App\Services\ProrrateoCombustibleService::class)) {
+                app(\App\Services\ProrrateoCombustibleService::class)->recalcularTodos();
+            }
         });
+    }
+
+    public function empresa(): BelongsTo
+    {
+        return $this->belongsTo(Empresa::class);
     }
 }

@@ -42,15 +42,41 @@ class PrecioPetroleoResource extends Resource
         return false;
     }
 
+    public static function getEloquentQuery(): Builder
+    {
+        $user = auth()->user();
+        $query = parent::getEloquentQuery();
+
+        if ($user && ! $user->esSistemas()) {
+            $query->where('empresa_id', $user->empresa_id);
+        }
+
+        return $query;
+    }
+
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
+                Forms\Components\Select::make('empresa_id')
+                    ->label('Empresa')
+                    ->relationship('empresa', 'razon_social')
+                    ->required()
+                    ->searchable()
+                    ->preload()
+                    ->default(fn() => auth()->user()?->empresa_id ?? 1)
+                    ->visible(fn() => auth()->user()?->esSistemas() ?? false),
+
+                Forms\Components\Hidden::make('empresa_id')
+                    ->default(fn() => auth()->user()?->empresa_id)
+                    ->visible(fn() => ! (auth()->user()?->esSistemas() ?? false)),
+
                 Forms\Components\TextInput::make('precio_por_galon')
                     ->label('Precio por Galón (S/)')
                     ->numeric()
                     ->prefix('S/')
                     ->required(),
+
                 Forms\Components\DatePicker::make('fecha_inicio_vigencia')
                     ->label('Fecha Inicio Vigencia')
                     ->default(now())
@@ -65,6 +91,13 @@ class PrecioPetroleoResource extends Resource
                 Tables\Columns\TextColumn::make('rowIndex')
                     ->label('#')
                     ->rowIndex(),
+                Tables\Columns\TextColumn::make('empresa.razon_social')
+                    ->label('Empresa')
+                    ->badge()
+                    ->color('primary')
+                    ->searchable()
+                    ->sortable()
+                    ->visible(fn() => auth()->user()?->esSistemas() ?? false),
                 Tables\Columns\TextColumn::make('precio_por_galon')
                     ->label('Precio / Galón')
                     ->money('PEN')
@@ -80,7 +113,12 @@ class PrecioPetroleoResource extends Resource
                     ->color(fn($state) => $state ? 'gray' : 'success'),
             ])
             ->filters([
-                //
+                Tables\Filters\SelectFilter::make('empresa_id')
+                    ->label('Filtrar por Empresa')
+                    ->relationship('empresa', 'razon_social')
+                    ->searchable()
+                    ->preload()
+                    ->visible(fn() => auth()->user()?->esSistemas() ?? false),
             ])
             ->actions([
                 // Los precios son registros históricos inmutables: no se permite editar ni eliminar

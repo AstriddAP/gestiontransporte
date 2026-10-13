@@ -127,6 +127,15 @@ class CustomLogin extends BaseLogin
             };
         }
 
+        if ($user->esSistemas()) {
+            return new class implements LoginResponse {
+                public function toResponse($request)
+                {
+                    return redirect()->to(\App\Filament\Resources\UserResource::getUrl());
+                }
+            };
+        }
+
         return app(LoginResponse::class);
     }
 }

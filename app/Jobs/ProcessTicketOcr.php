@@ -3,7 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Viaje;
-use App\Services\GeminiOcrService;
+use App\Services\IAOcrService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -21,7 +21,7 @@ class ProcessTicketOcr implements ShouldQueue
         $this->viaje = $viaje;
     }
 
-    public function handle(GeminiOcrService $ocrService): void
+    public function handle(IAOcrService $ocrService): void
     {
         if (!$this->viaje->foto_ticket_path) {
             return;

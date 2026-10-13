@@ -86,6 +86,15 @@ class ConductorResource extends Resource
                     ->searchable()
                     ->preload()
                     ->nullable(),
+                Forms\Components\Select::make('user_id')
+                    ->label('Usuario de Acceso a la App')
+                    ->relationship('user', 'name', function (Builder $query) {
+                        $query->where('rol_id', 3);
+                    })
+                    ->searchable()
+                    ->preload()
+                    ->nullable()
+                    ->helperText('Usuario con el que el conductor ingresa a la aplicación para registrar viajes.'),
                 Forms\Components\Select::make('estado')
                     ->label('Estado')
                     ->options([

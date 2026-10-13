@@ -44,16 +44,27 @@ class ConductorViajeResource extends Resource
                 Forms\Components\Section::make('Registrar Nuevo Viaje')
                     ->description('Por favor, toma una foto clara de tu constancia de balanza.')
                     ->schema([
+                        Forms\Components\Placeholder::make('alerta_conductor_sin_ficha')
+                            ->label('Aviso Importante')
+                            ->content('Tu usuario no tiene una ficha de conductor asignada en el sistema. Por favor, comunícate con administración.')
+                            ->visible(fn () => empty(auth()->user()?->conductor?->id))
+                            ->extraAttributes(['class' => 'p-4 bg-danger-50 text-danger-700 rounded-lg dark:bg-danger-900/50 dark:text-danger-200 border border-danger-200 dark:border-danger-800']),
+
                         Forms\Components\Hidden::make('conductor_id')
-                            ->default(fn() => auth()->user()?->conductor?->id)
-                            ->required(),
+                            ->default(fn() => auth()->user()?->conductor?->id),
 
                         Forms\Components\FileUpload::make('foto_ticket_path')
                             ->label(fn(string $operation) => $operation === 'create' ? 'Tomar Fotos / Subir Tickets (Puedes seleccionar varias)' : 'Cambiar Foto de Ticket')
                             ->image()
+                            ->imageResizeMode('contain')
+                            ->imageResizeTargetWidth('1600')
+                            ->imageResizeUpscale(false)
                             ->multiple(fn(string $operation) => $operation === 'create')
                             ->reorderable()
                             ->directory('tickets-balanza')
+                            ->maxSize(25600)
+                            ->maxFiles(20)
+                            ->uploadingMessage('Subiendo tickets... Por favor espera.')
                             ->required(fn(string $operation) => $operation === 'create')
                             ->columnSpanFull(),
                     ]),
@@ -72,7 +83,9 @@ class ConductorViajeResource extends Resource
                 Tables\Columns\TextColumn::make('fecha_hora_salida')
                     ->label('Fecha del Ticket')
                     ->dateTime('d/m/Y H:i')
-                    ->sortable()
+                    ->sortable(query: function (Builder $query, string $direction): Builder {
+                        return $query->orderByRaw("fecha_hora_salida IS NULL DESC, fecha_hora_salida {$direction}, id DESC");
+                    })
                     ->placeholder('Procesando OCR...'),
                 Tables\Columns\TextColumn::make('campo_destino')
                     ->label('Destino')
@@ -83,6 +96,87 @@ class ConductorViajeResource extends Resource
                     ->placeholder('0.00'),
             ])
             ->defaultSort('fecha_hora_salida', 'desc')
+            ->filtersLayout(Tables\Enums\FiltersLayout::AboveContent)
+            ->filtersFormColumns(1)
+            ->filters([
+                Tables\Filters\Filter::make('fechas')
+                    ->form([
+                        Forms\Components\Select::make('periodo_rapido')
+                            ->label('Período Rápido')
+                            ->placeholder('Personalizado')
+                            ->options([
+                                'esta_semana' => 'Semana Actual',
+                                'mes_actual' => 'Mes Actual',
+                                'mes_activo' => 'Último Mes Operativo',
+                                'todo' => 'Histórico Completo',
+                            ])
+                            ->default('esta_semana')
+                            ->live()
+                            ->afterStateHydrated(function ($state, Forms\Set $set, Forms\Get $get) {
+                                if (blank($get('fecha_desde')) && blank($get('fecha_hasta'))) {
+                                    $set('fecha_desde', now()->startOfWeek()->toDateString());
+                                    $set('fecha_hasta', now()->endOfWeek()->toDateString());
+                                }
+                            })
+                            ->afterStateUpdated(function ($state, Forms\Set $set) {
+                                if ($state === 'esta_semana') {
+                                    $set('fecha_desde', now()->startOfWeek()->toDateString());
+                                    $set('fecha_hasta', now()->endOfWeek()->toDateString());
+                                } elseif ($state === 'mes_actual') {
+                                    $set('fecha_desde', now()->startOfMonth()->toDateString());
+                                    $set('fecha_hasta', now()->endOfMonth()->toDateString());
+                                } elseif ($state === 'mes_activo') {
+                                    $ult = \App\Models\Viaje::orderBy('fecha_hora_salida', 'desc')->first();
+                                    if ($ult && $ult->fecha_hora_salida) {
+                                        $f = \Carbon\Carbon::parse($ult->fecha_hora_salida);
+                                        $set('fecha_desde', $f->copy()->startOfMonth()->toDateString());
+                                        $set('fecha_hasta', $f->copy()->endOfMonth()->toDateString());
+                                    }
+                                } elseif ($state === 'todo') {
+                                    $set('fecha_desde', null);
+                                    $set('fecha_hasta', null);
+                                }
+                            })
+                            ->native(false),
+
+                        Forms\Components\DatePicker::make('fecha_desde')
+                            ->label('Fecha Desde')
+                            ->default(now()->startOfWeek()->toDateString())
+                            ->native(false)
+                            ->displayFormat('d/m/Y')
+                            ->live()
+                            ->placeholder('dd/mm/aaaa'),
+
+                        Forms\Components\DatePicker::make('fecha_hasta')
+                            ->label('Fecha Hasta')
+                            ->default(now()->endOfWeek()->toDateString())
+                            ->native(false)
+                            ->displayFormat('d/m/Y')
+                            ->live()
+                            ->placeholder('dd/mm/aaaa'),
+                    ])
+                    ->columns([
+                        'default' => 1,
+                        'sm' => 3,
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query
+                            ->when(
+                                $data['fecha_desde'] ?? null,
+                                fn(Builder $query, $date): Builder => $query->where(function ($q) use ($date) {
+                                    $q->whereDate('fecha_hora_salida', '>=', $date)
+                                      ->orWhereNull('fecha_hora_salida');
+                                })
+                            )
+                            ->when(
+                                $data['fecha_hasta'] ?? null,
+                                fn(Builder $query, $date): Builder => $query->where(function ($q) use ($date) {
+                                    $q->whereDate('fecha_hora_salida', '<=', $date)
+                                      ->orWhereNull('fecha_hora_salida');
+                                })
+                            );
+                    }),
+            ])
             ->recordAction('ver_imagen')
             ->actions([
                 Tables\Actions\EditAction::make()

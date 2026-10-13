@@ -20,12 +20,4 @@ class CreateUser extends CreateRecord
         return parent::getCancelFormAction()
             ->url($this->getResource()::getUrl('index'));
     }
-
-    protected function afterCreate(): void
-    {
-        $conductorId = $this->data['conductor_id'] ?? null;
-        if ((int) $this->record->rol_id === 3 && $conductorId) {
-            \App\Models\Conductor::where('id', $conductorId)->update(['user_id' => $this->record->id]);
-        }
-    }
 }

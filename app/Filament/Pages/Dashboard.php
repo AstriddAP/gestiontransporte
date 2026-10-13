@@ -26,7 +26,7 @@ class Dashboard extends BaseDashboard
             return false;
         }
 
-        return ! $user->esConductor();
+        return ! $user->esConductor() && ! $user->esSistemas();
     }
 
     public function mount(): void
@@ -35,6 +35,11 @@ class Dashboard extends BaseDashboard
 
         if ($user?->esConductor()) {
             $this->redirect(\App\Filament\Resources\ConductorViajeResource::getUrl());
+            return;
+        }
+
+        if ($user?->esSistemas()) {
+            $this->redirect(\App\Filament\Resources\UserResource::getUrl());
             return;
         }
 
@@ -137,7 +142,7 @@ class Dashboard extends BaseDashboard
 
     public function getWidgets(): array
     {
-        if (auth()->user()?->esConductor()) {
+        if (auth()->user()?->esConductor() || auth()->user()?->esSistemas()) {
             return [];
         }
 

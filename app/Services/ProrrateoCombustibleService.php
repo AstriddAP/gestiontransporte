@@ -77,8 +77,8 @@ class ProrrateoCombustibleService
                 ? $abastecimientosPrincipales[$i + 1]->fecha_hora_abastecimiento 
                 : null;
 
-            // Precio vigente a la fecha de inicio del bloque
-            $precioPorGalon   = $this->obtenerPrecioPetroleoVigente($fechaInicio);
+            // Precio vigente a la fecha de inicio del bloque para la empresa
+            $precioPorGalon   = $this->obtenerPrecioPetroleoVigente($fechaInicio, $principal->empresa_id);
             $costoTotalBloque = $totalGalones * $precioPorGalon;
 
             // Viajes en el intervalo [fechaInicio, fechaFin)
@@ -112,19 +112,28 @@ class ProrrateoCombustibleService
     }
 
     /**
-     * Obtiene el precio por galón vigente a una fecha dada.
+     * Obtiene el precio por galón vigente a una fecha dada, opcionalmente filtrado por empresa.
      */
-    public function obtenerPrecioPetroleoVigente($fecha): float
+    public function obtenerPrecioPetroleoVigente($fecha, $empresaId = null): float
     {
         $fechaStr = Carbon::parse($fecha)->format('Y-m-d');
 
-        $precio = PrecioPetroleo::where('fecha_inicio_vigencia', '<=', $fechaStr)
+        $query = PrecioPetroleo::query();
+        if ($empresaId) {
+            $query->where('empresa_id', $empresaId);
+        }
+
+        $precio = (clone $query)->where('fecha_inicio_vigencia', '<=', $fechaStr)
             ->where(function ($q) use ($fechaStr) {
                 $q->whereNull('fecha_fin_vigencia')
                   ->orWhere('fecha_fin_vigencia', '>=', $fechaStr);
             })
             ->latest('fecha_inicio_vigencia')
             ->value('precio_por_galon');
+
+        if (!$precio) {
+            $precio = (clone $query)->latest('fecha_inicio_vigencia')->value('precio_por_galon');
+        }
 
         if (!$precio) {
             $precio = PrecioPetroleo::latest('fecha_inicio_vigencia')->value('precio_por_galon') ?? 15.50;

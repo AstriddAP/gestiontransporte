@@ -146,7 +146,9 @@ class Perfil extends Page
             ->modalSubmitActionLabel('Guardar Precio')
             ->modalWidth('md')
             ->fillForm(function () {
+                $empresaId = auth()->user()?->empresa_id;
                 $ultimo = PrecioPetroleo::whereNull('fecha_fin_vigencia')
+                    ->when($empresaId, fn($q) => $q->where('empresa_id', $empresaId))
                     ->latest('fecha_inicio_vigencia')
                     ->first();
 
@@ -167,7 +169,9 @@ class Perfil extends Page
                     ->required(),
             ])
             ->action(function (array $data) {
+                $empresaId = auth()->user()?->empresa_id ?? 1;
                 $ultimo = PrecioPetroleo::whereNull('fecha_fin_vigencia')
+                    ->where('empresa_id', $empresaId)
                     ->latest('fecha_inicio_vigencia')
                     ->first();
 
@@ -178,6 +182,7 @@ class Perfil extends Page
                 }
 
                 PrecioPetroleo::create([
+                    'empresa_id' => $empresaId,
                     'precio_por_galon' => $data['precio_por_galon'],
                     'fecha_inicio_vigencia' => $data['fecha_inicio_vigencia'],
                     'fecha_fin_vigencia' => null,
@@ -200,7 +205,10 @@ class Perfil extends Page
 
     public function getUltimoPetroleoProperty(): ?PrecioPetroleo
     {
+        $empresaId = auth()->user()?->empresa_id;
+
         return PrecioPetroleo::whereNull('fecha_fin_vigencia')
+            ->when($empresaId, fn($q) => $q->where('empresa_id', $empresaId))
             ->latest('fecha_inicio_vigencia')
             ->first();
     }

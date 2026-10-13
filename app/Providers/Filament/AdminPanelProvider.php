@@ -29,7 +29,16 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(asset('images/logo_blanco.webp'))
             ->brandName('Flotify')
             ->brandLogo(fn() => view('filament.brand'))
-            ->homeUrl(fn() => auth()->user()?->esConductor() ? \App\Filament\Resources\ConductorViajeResource::getUrl() : url('/'))
+            ->homeUrl(function () {
+                $user = auth()->user();
+                if ($user?->esConductor()) {
+                    return \App\Filament\Resources\ConductorViajeResource::getUrl();
+                }
+                if ($user?->esSistemas()) {
+                    return \App\Filament\Resources\UserResource::getUrl();
+                }
+                return url('/');
+            })
             ->login(\App\Filament\Pages\Auth\CustomLogin::class)
             ->userMenuItems([
                 'profile' => \Filament\Navigation\MenuItem::make()
