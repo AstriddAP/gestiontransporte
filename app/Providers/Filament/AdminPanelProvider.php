@@ -50,6 +50,10 @@ class AdminPanelProvider extends PanelProvider
                 \Filament\View\PanelsRenderHook::USER_MENU_BEFORE,
                 fn () => view('filament.topbar-user-greeting')
             )
+            ->renderHook(
+                \Filament\View\PanelsRenderHook::BODY_START,
+                fn () => view('filament.pwa-head')
+            )
             ->colors([
                 'primary' => Color::Cyan,
             ])
