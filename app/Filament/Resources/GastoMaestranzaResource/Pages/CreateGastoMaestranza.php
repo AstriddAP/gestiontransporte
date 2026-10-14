@@ -32,7 +32,7 @@ class CreateGastoMaestranza extends CreateRecord
                 'fecha_gasto' => $fechaGasto,
                 'categoria' => $data['categoria'] ?? null,
                 'costo' => $data['costo'] ?? 0,
-                'descripcion' => $data['descripcion'] ?? '',
+                'descripcion' => !empty($data['descripcion']) ? $data['descripcion'] : null,
             ]);
         }
 
@@ -43,7 +43,7 @@ class CreateGastoMaestranza extends CreateRecord
                 'fecha_gasto' => $fechaGasto,
                 'categoria' => $item['categoria'],
                 'costo' => $item['costo'],
-                'descripcion' => $item['descripcion'],
+                'descripcion' => !empty($item['descripcion']) ? $item['descripcion'] : null,
             ]);
 
             if (!$primerGasto) {

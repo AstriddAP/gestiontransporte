@@ -115,7 +115,7 @@ class GastoMaestranzaResource extends Resource
                                 Forms\Components\Textarea::make('descripcion')
                                     ->label('Descripción del trabajo realizado')
                                     ->rows(2)
-                                    ->required()
+                                    ->nullable()
                                     ->columnSpanFull(),
                             ])
                             ->columns(2),
@@ -162,7 +162,7 @@ class GastoMaestranzaResource extends Resource
                         Forms\Components\Textarea::make('descripcion')
                             ->label('Descripción del trabajo realizado')
                             ->columnSpanFull()
-                            ->required(),
+                            ->nullable(),
                     ])->columns(2),
             ]);
     }

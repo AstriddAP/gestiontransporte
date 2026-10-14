@@ -105,7 +105,7 @@ class AbastecimientoPetroleoResource extends Resource
                     })
                     ->helperText('Opcional. Selecciona si estos galones completan una carga previa (ej: 20 gal + 40 gal).')
                     ->searchable()
-                    ->hidden($isConductor)
+                    ->visible(fn(string $operation) => !$isConductor || $operation === 'edit')
                     ->columnSpanFull(),
             ])->columns(2);
     }

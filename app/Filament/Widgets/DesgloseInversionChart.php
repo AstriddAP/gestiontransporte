@@ -39,11 +39,13 @@ class DesgloseInversionChart extends ChartWidget
                         '#f59e0b', // Amber 500 - Combustible
                         '#f43f5e', // Rose 500 - Maestranza
                         '#0284c7', // Sky 600 - Pago Conductores
+                        '#8b5cf6', // Violet 500 - Viáticos
                     ],
                     'hoverBackgroundColor' => [
                         '#d97706',
                         '#e11d48',
                         '#0369a1',
+                        '#7c3aed',
                     ],
                     'borderWidth' => 2,
                     'borderColor' => '#ffffff',

@@ -111,8 +111,12 @@ class MetricasProduccionService
 
         $totalGalones = (float) $abastecimientosQuery->sum('cantidad_galones');
 
+        // Inversión: Viáticos (se calculan a partir de las liquidaciones o semanas operativas)
+        $desgloseSemanas = $this->obtenerDesgloseSemanal($vehiculoId, $fechaDesde, $fechaHasta);
+        $totalViaticos = (float) $desgloseSemanas->sum('viaticos');
+
         // Totales consolidados y desglose de facturación / detracciones
-        $inversionTotal = round($gastoCombustible + $gastoMaestranza + $pagoConductor, 2);
+        $inversionTotal = round($gastoCombustible + $gastoMaestranza + $pagoConductor + $totalViaticos, 2);
         $utilidadNeta = round($produccionTotal - $inversionTotal, 2); // Utilidad neta directa en bolsillo (+6% - inversión)
         $margenPorcentaje = $produccionTotal > 0 ? round(($utilidadNeta / $produccionTotal) * 100, 1) : 0;
 
@@ -149,6 +153,7 @@ class MetricasProduccionService
             'gasto_combustible' => round($gastoCombustible, 2),
             'gasto_maestranza' => round($gastoMaestranza, 2),
             'pago_conductor' => round($pagoConductor, 2),
+            'total_viaticos' => round($totalViaticos, 2),
             'inversion_total' => $inversionTotal,
             // Resultados
             'utilidad_neta' => $utilidadNeta, // Ganancia limpia en bolsillo
@@ -225,7 +230,24 @@ class MetricasProduccionService
             }
             $gastoMaestranza = (float) $maestranzaQuery->sum('costo');
 
-            $inversionSemana = round($gastoCombustible + $gastoMaestranza + $pagoConductor, 2);
+            // Viáticos de esa semana (de la liquidación registrada o S/ 210 estándar por semana de 7 días x S/ 30)
+            $liqSemanaQuery = \App\Models\LiquidacionOperativa::query()
+                ->where('fecha_inicio_corte', '<=', $finSemana->format('Y-m-d'))
+                ->where('fecha_fin_corte', '>=', $inicioSemana->format('Y-m-d'));
+            $this->aplicarFiltroEmpresa($liqSemanaQuery, 'liquidacion_operativas');
+            if ($vehiculoId) {
+                $liqSemanaQuery->where('vehiculo_id', $vehiculoId);
+            }
+            $liquidacionesSemana = $liqSemanaQuery->get();
+
+            if ($liquidacionesSemana->isNotEmpty()) {
+                $viaticosSemana = (float) $liquidacionesSemana->sum('total_viaticos');
+            } else {
+                $vehiculosActivos = $vehiculoId ? 1 : $viajesSemana->pluck('conductor.vehiculo_id')->unique()->filter()->count();
+                $viaticosSemana = ($vehiculosActivos > 0 ? $vehiculosActivos : 1) * 210.0;
+            }
+
+            $inversionSemana = round($gastoCombustible + $gastoMaestranza + $pagoConductor + $viaticosSemana, 2);
             $saldoNetoBolsillo = round($liquidoBolsillo - $inversionSemana, 2);
 
             $resultado->push([
@@ -241,6 +263,7 @@ class MetricasProduccionService
                 'gasto_combustible' => $gastoCombustible,
                 'gasto_maestranza' => $gastoMaestranza,
                 'pago_conductor' => $pagoConductor,
+                'viaticos' => $viaticosSemana,
                 'inversion_total' => $inversionSemana,
                 'saldo_neto' => $saldoNetoBolsillo,
             ]);
@@ -294,11 +317,12 @@ class MetricasProduccionService
         $resumen = $this->obtenerResumen($vehiculoId, $fechaDesde, $fechaHasta);
 
         return [
-            'labels' => ['Petróleo / Combustible', 'Maestranza y Repuestos', 'Pago a Conductores'],
+            'labels' => ['Petróleo / Combustible', 'Maestranza y Repuestos', 'Pago a Conductores', 'Viáticos'],
             'data' => [
                 $resumen['gasto_combustible'],
                 $resumen['gasto_maestranza'],
                 $resumen['pago_conductor'],
+                $resumen['total_viaticos'],
             ],
             'total' => $resumen['inversion_total'],
         ];
