@@ -1,66 +1,75 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 🚛 Flotify - Sistema de Gestión de Transporte y Flota Operativa
 
 <p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+  <img src="public/images/logo_sinfondo.png" alt="Flotify Logo" width="180">
+  <br>
+  <strong>Plataforma Integral de Control Operativo, Liquidaciones de Viajes y Monitoreo de Combustible</strong>
+  <br>
+  <sub>Optimizada para empresas de transporte de carga pesada, cisternas y logística agroindustrial.</sub>
 </p>
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 🌟 Características Principales
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 📱 Experiencia Conductor (PWA Mobile)
+- **Instalación como App Nativa (PWA):** Instalable en dispositivos Android e iOS (Safari / Chrome) con un solo toque.
+- **Registro Ágil de Viajes en Ruta:** Carga de fotografías de balanza y tickets de pesaje en tiempo real.
+- **Registro de Abastecimiento de Petróleo:** Control inmediato de kilometraje, galones y comprobantes de combustible.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 🏢 Gestión Administrativa y Gerencial (Filament 3)
+- **Tarificación y Liquidaciones Automáticas:**
+  - Cálculo dinámico de fletes por tonelada y por tramo (Base Cartavio, campos y destinos).
+  - Compensación escalonada a conductores por viajes y tonelaje transportado.
+  - Reglas financieras con retenciones, detracciones (Banco de la Nación) y pago líquido final.
+  - Cierre y bloqueo de liquidaciones para auditoría contable.
+- **Control de Flota y Cisternas:**
+  - Gestión de tractos y cisternas (capacidad en galones/toneladas, estados operativos).
+  - Asignación de vehículos a conductores.
+- **Métricas e Inteligencia Operativa:**
+  - Prorrateo dinámico de consumo de diésel.
+  - Desglose semanal de gastos operativos, mantenimiento y gastos de maestranza.
+  - Dashboards y gráficas de inversión con filtros dinámicos por rango de fechas y unidad.
 
-## Learning Laravel
+### 🔐 Seguridad y Control de Acceso (RBAC Profesional)
+- **Roles y Permisos Granulares:**
+  - Control de accesos basado en roles (`sistemas`, `gerencia`, `conductor`).
+  - Matriz visual de permisos configurables desde el panel (sin tocar código).
+  - Conductor con interfaz exclusiva y protegida para operación móvil.
+  - Gestión rápida de accesos ("Dar Acceso / Revocar Acceso") desde la lista de conductores.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+---
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+## 🛠️ Stack Tecnológico
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains over 2000 video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- **Backend:** [Laravel 10](https://laravel.com/) (PHP 8.2+)
+- **Panel Administrativo:** [Filament v3](https://filamentphp.com/)
+- **Base de Datos:** MySQL / MariaDB
+- **Frontend / Assets:** Blade, TailwindCSS, Alpine.js, Livewire v3
+- **Mobile / PWA:** Web App Manifest, Service Workers, Standalone Mode
+- **Testing:** PHPUnit / Pest (Matriz de pruebas unitarias y funcionales al 100%)
 
-## Laravel Sponsors
+---
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the Laravel [Patreon page](https://patreon.com/taylorotwell).
+## 🚀 Requisitos del Sistema
 
-### Premium Partners
+- PHP `>= 8.2` con extensiones: `pdo_mysql`, `mbstring`, `openssl`, `curl`, `gd` / `imagick`
+- Composer `>= 2.0`
+- MySQL `>= 8.0` o MariaDB `>= 10.4`
+- Node.js & NPM (para compilación de assets si aplica)
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Cubet Techno Labs](https://cubettech.com)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[Many](https://www.many.co.uk)**
-- **[Webdock, Fast VPS Hosting](https://www.webdock.io/en)**
-- **[DevSquad](https://devsquad.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[OP.GG](https://op.gg)**
-- **[WebReinvent](https://webreinvent.com/?utm_source=laravel&utm_medium=github&utm_campaign=patreon-sponsors)**
-- **[Lendio](https://lendio.com)**
+---
 
-## Contributing
+## 👥 Perfiles y Niveles de Acceso
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| Perfil | Tipo de Usuario | Alcance en el Sistema |
+| :--- | :--- | :--- |
+| **Sistemas** | Superadministrador | Auditoría integral, control de seguridad, parametrización de roles y permisos. |
+| **Gerencia** | Administración Operativa | Control de flota, validación y cierre de liquidaciones, precios de combustible y reportes de rentabilidad. |
+| **Conductor** | Operador de Unidad | Interfaz móvil simplificada (PWA) para registro de balanzas y control de combustible en ruta. |
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## 📄 Confidencialidad
 
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Este software es de uso privado y exclusivo. Contiene lógica propietaria de liquidación de fletes y compensaciones operativas. Todos los derechos reservados.
