@@ -136,7 +136,15 @@
             deferredPrompt = null;
             dismissPwaBanner();
         } else {
-            console.warn('[PWA] El navegador aún no ha disparado beforeinstallprompt o no cumple los criterios PWA en este momento.');
+            console.warn('[PWA] deferredPrompt es null. Mostrando indicación al usuario.');
+            // Detectar iOS o Brave / Desktop
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            if (isIOS) {
+                alert('Para instalar en iPhone/iPad:\n1. Toca el botón "Compartir" (ícono con flecha arriba)\n2. Selecciona "Agregar al inicio"');
+            } else {
+                // En Brave / Chrome de escritorio
+                alert('Para instalar:\nEn la barra de direcciones de tu navegador (arriba a la derecha), haz clic en el ícono de instalación de aplicación o en los 3 puntos (⋮) > "Instalar Flotify".');
+            }
         }
     };
 

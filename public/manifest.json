@@ -2,23 +2,37 @@
   "name": "Gestión Transporte Flotify",
   "short_name": "Flotify",
   "description": "Sistema de Gestión de Transporte, Cisternas y Flota Operativa",
-  "start_url": "/",
+  "id": "/?source=pwa",
+  "start_url": "/login",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#09090b",
   "theme_color": "#06b6d4",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/images/logo_blanco.webp",
+      "src": "/images/logo_blanco.png",
       "sizes": "192x192",
-      "type": "image/webp",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/logo_blanco.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/images/logo_sinfondo.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/images/logo_sinfondo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
