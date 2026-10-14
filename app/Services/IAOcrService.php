@@ -35,54 +35,64 @@ class IAOcrService
 
         $model = config('services.openai.model') ?: env('OPENAI_MODEL', 'gpt-6-luna');
 
-        try {
-            $response = Http::withoutVerifying()
-                ->timeout(45)
-                ->withToken($apiKey)
-                ->post('https://api.openai.com/v1/chat/completions', [
-                    'model' => $model,
-                    'messages' => [
-                        [
-                            'role' => 'user',
-                            'content' => [
-                                [
-                                    'type' => 'text',
-                                    'text' => $prompt,
-                                ],
-                                [
-                                    'type' => 'image_url',
-                                    'image_url' => [
-                                        'url' => "data:{$mimeType};base64,{$base64Image}",
-                                        'detail' => 'high',
+        $maxAttempts = 2;
+        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+            try {
+                $response = Http::withoutVerifying()
+                    ->timeout(60)
+                    ->withToken($apiKey)
+                    ->post('https://api.openai.com/v1/chat/completions', [
+                        'model' => $model,
+                        'messages' => [
+                            [
+                                'role' => 'user',
+                                'content' => [
+                                    [
+                                        'type' => 'text',
+                                        'text' => $prompt,
+                                    ],
+                                    [
+                                        'type' => 'image_url',
+                                        'image_url' => [
+                                            'url' => "data:{$mimeType};base64,{$base64Image}",
+                                            'detail' => 'high',
+                                        ],
                                     ],
                                 ],
                             ],
                         ],
-                    ],
-                    'response_format' => [
-                        'type' => 'json_object',
-                    ],
-                    'temperature' => 0.1,
-                    'max_tokens' => 800,
-                ]);
+                        'response_format' => [
+                            'type' => 'json_object',
+                        ],
+                        'max_completion_tokens' => 2500,
+                    ]);
 
-            if ($response->successful()) {
-                $data = $response->json();
-                $content = $data['choices'][0]['message']['content'] ?? '';
-                $text = str_replace(['```json', '```'], '', $content);
-                $json = json_decode(trim($text), true);
+                if ($response->successful()) {
+                    $data = $response->json();
+                    $content = $data['choices'][0]['message']['content'] ?? '';
+                    $text = str_replace(['```json', '```'], '', $content);
+                    $json = json_decode(trim($text), true);
 
-                if ($json) {
-                    Log::info("OpenAI OCR completado con éxito usando {$model}:", $json);
-                    return $json;
+                    if (!$json && preg_match('/\{[\s\S]*\}/', $text, $matches)) {
+                        $json = json_decode($matches[0], true);
+                    }
+
+                    if ($json) {
+                        Log::info("OpenAI OCR completado con éxito usando {$model}:", $json);
+                        return $json;
+                    }
+
+                    Log::warning("OpenAI OCR devolvió respuesta no parseable con {$model} (Intento {$attempt}/{$maxAttempts}): " . $content);
+                } else {
+                    Log::warning("OpenAI OCR falló con modelo {$model} (Status {$response->status()}, Intento {$attempt}/{$maxAttempts}): " . $response->body());
                 }
-
-                Log::warning("OpenAI OCR devolvió respuesta no parseable con {$model}: " . $content);
-            } else {
-                Log::warning("OpenAI OCR falló con modelo {$model} (Status {$response->status()}): " . $response->body());
+            } catch (\Exception $e) {
+                Log::error("OpenAI OCR excepción con modelo {$model} (Intento {$attempt}/{$maxAttempts}): " . $e->getMessage());
             }
-        } catch (\Exception $e) {
-            Log::error("OpenAI OCR excepción con modelo {$model}: " . $e->getMessage());
+
+            if ($attempt < $maxAttempts) {
+                sleep(2);
+            }
         }
 
         return null;

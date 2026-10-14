@@ -70,10 +70,8 @@ class MetricasProduccionService
         // Inversión: Combustible desde viajes
         $gastoCombustible = (float) $viajesQuery->sum('costo_combustible_asignado');
 
-        // Inversión: Pago a Conductores (S/ 15 Lun-Vie, S/ 20 Sab-Dom)
-        $pagoConductor = (float) ($viajesQuery->clone()
-            ->selectRaw("SUM(CASE WHEN WEEKDAY(fecha_hora_salida) IN (5, 6) THEN 20 ELSE 15 END) as total_pago")
-            ->value('total_pago') ?? 0);
+        // Inversión: Pago a Conductores (S/ 20 por viaje de Lunes a Domingo)
+        $pagoConductor = (float) ($totalViajes * 20);
 
         // Inversión: Gastos Maestranza
         $gastosMaestranzaQuery = GastoMaestranza::query();
@@ -215,12 +213,8 @@ class MetricasProduccionService
             // Combustible de los viajes de esa semana
             $gastoCombustible = (float) $viajesSemana->sum('costo_combustible_asignado');
 
-            // Pago conductor semana
-            $pagoConductor = 0;
-            foreach ($viajesSemana as $v) {
-                $dia = Carbon::parse($v->fecha_hora_salida)->dayOfWeek;
-                $pagoConductor += in_array($dia, [0, 6]) ? 20 : 15;
-            }
+            // Pago conductor semana (S/ 20 por viaje de Lunes a Domingo)
+            $pagoConductor = $totalViajes * 20;
 
             // Maestranza de esa semana
             $maestranzaQuery = GastoMaestranza::query()

@@ -132,17 +132,11 @@ class LiquidacionOperativaResource extends Resource
                     Forms\Components\TextInput::make('total_viajes')
                         ->label('Total Viajes')
                         ->numeric()->default(0)->readOnly(),
-                    Forms\Components\TextInput::make('viajes_lunes_viernes')
-                        ->label('Viajes Lun - Vie (S/ 15 c/u)')
-                        ->numeric()->default(0)->readOnly(),
-                    Forms\Components\TextInput::make('viajes_sabado_domingo')
-                        ->label('Viajes Sáb - Dom (S/ 20 c/u)')
-                        ->numeric()->default(0)->readOnly(),
                     Forms\Components\TextInput::make('total_toneladas')
                         ->label('Total Toneladas')
                         ->suffix(' TN')
                         ->numeric()->default(0)->readOnly(),
-                ])->columns(4),
+                ])->columns(2),
 
                 Forms\Components\Section::make('Liquidación de Ingresos (Producción + 6%)')->schema([
                     Forms\Components\TextInput::make('total_ingresos_vinaza_tn')
@@ -165,7 +159,7 @@ class LiquidacionOperativaResource extends Resource
 
                 Forms\Components\Section::make('Costos y Egresos Operativos')->schema([
                     Forms\Components\TextInput::make('total_pago_conductor')
-                        ->label('Pago Conductor')
+                        ->label('Pago Conductor (S/ 20 c/u)')
                         ->numeric()->prefix('S/')->default(0)->readOnly(),
                     Forms\Components\TextInput::make('total_costo_petroleo')
                         ->label('Gasto Petróleo / Combustible')
@@ -228,22 +222,7 @@ class LiquidacionOperativaResource extends Resource
             $totalViajes = $viajes->count();
             $totalToneladas = $viajes->sum('peso_neto_kg') / 1000;
 
-            $viajesLunVie = 0;
-            $viajesSabDom = 0;
-
-            foreach ($viajes as $viaje) {
-                if ($viaje->fecha_hora_salida) {
-                    $fecha = \Carbon\Carbon::parse($viaje->fecha_hora_salida);
-                    $dia = $fecha->dayOfWeek;
-                    if (in_array($dia, [1, 2, 3, 4, 5])) {
-                        $viajesLunVie++;
-                    } elseif (in_array($dia, [0, 6])) {
-                        $viajesSabDom++;
-                    }
-                }
-            }
-
-            $pagoConductor = ($viajesLunVie * 15) + ($viajesSabDom * 20);
+            $pagoConductor = $totalViajes * 20;
 
             $tarifaCartavio = \App\Models\PrecioCartavio::where('fecha_inicio_vigencia', '<=', $fechaFin)
                 ->where(function ($q) use ($fechaInicio) {
@@ -277,8 +256,6 @@ class LiquidacionOperativaResource extends Resource
             $utilidadNeta = $totalIngresoFinal - ($pagoConductor + $gastoCombustible + $gastoMaestranza + $totalViaticos);
 
             $set('total_viajes', $totalViajes);
-            $set('viajes_lunes_viernes', $viajesLunVie);
-            $set('viajes_sabado_domingo', $viajesSabDom);
             $set('total_toneladas', round($totalToneladas, 3));
             $set('total_ingresos_vinaza_tn', round($ingresosBrutos, 2));
             $set('monto_adicional', $montoAdicional);

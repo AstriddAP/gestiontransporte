@@ -15,6 +15,8 @@ class ProcessTicketOcr implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $viaje;
+    public int $tries = 3;
+    public int $backoff = 5;
 
     public function __construct(Viaje $viaje)
     {
@@ -35,7 +37,7 @@ class ProcessTicketOcr implements ShouldQueue
             $neto = 0;
             
             if (is_numeric($bruto) && is_numeric($tara)) {
-                $neto = floatval($bruto) - floatval($tara);
+                $neto = abs(floatval($bruto) - floatval($tara));
             }
 
             $this->viaje->update([
@@ -46,6 +48,11 @@ class ProcessTicketOcr implements ShouldQueue
                 'peso_neto_kg' => $neto > 0 ? $neto : null,
                 'campo_destino' => $data['observacion'] ?? $this->viaje->campo_destino,
             ]);
+        } else {
+            \Illuminate\Support\Facades\Log::warning("ProcessTicketOcr: No se pudieron extraer datos del ticket para el Viaje ID {$this->viaje->id}");
+            if ($this->attempts() < $this->tries) {
+                throw new \Exception("ProcessTicketOcr falló temporalmente para el Viaje ID {$this->viaje->id}, reintentando en la cola...");
+            }
         }
     }
 }
