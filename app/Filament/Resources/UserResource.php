@@ -31,7 +31,8 @@ class UserResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->esSistemas() ?? false;
+        $user = \Filament\Facades\Filament::auth()->user() ?? auth()->user();
+        return $user?->esSistemas() ?? false;
     }
 
     public static function canDelete($record): bool
