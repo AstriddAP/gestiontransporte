@@ -1,7 +1,18 @@
-const CACHE_NAME = 'flotify-v1';
+const CACHE_NAME = 'flotify-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll([
+        '/',
+        '/login',
+        '/manifest.json',
+        '/images/icon-192.png',
+        '/images/icon-512.png'
+      ]);
+    })
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -9,6 +20,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Pass-through fetch for regular online dynamic interaction
-  event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+  event.respondWith(
+    fetch(event.request).catch(() => caches.match(event.request))
+  );
 });
