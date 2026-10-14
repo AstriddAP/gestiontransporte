@@ -100,17 +100,30 @@
         });
     }
 
-    // Se muestra estrictamente cuando el navegador con HTTPS dispara el evento nativo de instalación
-    window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredPrompt = e;
-        
+    function showBannerIfEligible() {
+        // Si ya está abierta en modo app standalone instalada, no molestar
+        if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+            return;
+        }
+
         if (!localStorage.getItem('pwa_banner_dismissed')) {
             const banner = document.getElementById('pwa-install-banner');
             if (banner) {
                 banner.classList.remove('hidden');
             }
         }
+    }
+
+    // 1. Escuchar evento nativo de instalación (Android Chrome, Edge, etc.)
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        showBannerIfEligible();
+    });
+
+    // 2. En dispositivos/navegadores donde beforeinstallprompt no dispara de inmediato (ej. iOS Safari, escritorio)
+    window.addEventListener('DOMContentLoaded', () => {
+        setTimeout(showBannerIfEligible, 600);
     });
 
     const triggerInstall = async () => {
