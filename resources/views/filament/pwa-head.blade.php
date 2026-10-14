@@ -100,33 +100,18 @@
         });
     }
 
-    // Escuchar el evento nativo en navegadores compatibles
+    // Se muestra estrictamente cuando el navegador con HTTPS dispara el evento nativo de instalación
     window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredPrompt = e;
-        showPwaBanner();
-    });
-
-    // En HTTP (o entornos locales donde el navegador restringe el prompt nativo a HTTPS):
-    // Forzamos la visualización del banner para que siempre esté disponible
-    window.addEventListener('DOMContentLoaded', () => {
-        setTimeout(() => {
-            // No mostrar si ya está instalado en modo aplicación standalone
-            if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
-                return;
-            }
-            showPwaBanner();
-        }, 800);
-    });
-
-    function showPwaBanner() {
-        if (!sessionStorage.getItem('pwa_banner_closed')) {
+        
+        if (!localStorage.getItem('pwa_banner_dismissed')) {
             const banner = document.getElementById('pwa-install-banner');
             if (banner) {
                 banner.classList.remove('hidden');
             }
         }
-    }
+    });
 
     const triggerInstall = async () => {
         if (deferredPrompt) {
@@ -134,13 +119,6 @@
             const { outcome } = await deferredPrompt.userChoice;
             deferredPrompt = null;
             dismissPwaBanner();
-        } else {
-            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-            if (isIOS) {
-                alert('Para instalar en iPhone: pulsa el botón Compartir de Safari y selecciona "Agregar a pantalla de inicio".');
-            } else {
-                alert('Instalación en Navegador:\n1. Pulsa en los 3 puntos (menú de tu navegador) o en el icono de instalar en la barra superior.\n2. Selecciona "Instalar Flotify" o "Crear acceso directo".\n(En producción con HTTPS se instalará de forma 100% automática).');
-            }
         }
     };
 
@@ -152,6 +130,6 @@
         if (banner) {
             banner.classList.add('hidden');
         }
-        sessionStorage.setItem('pwa_banner_closed', 'true');
+        localStorage.setItem('pwa_banner_dismissed', 'true');
     }
 </script>
