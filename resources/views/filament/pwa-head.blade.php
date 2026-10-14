@@ -100,8 +100,12 @@
         });
     }
 
-    function showBannerIfEligible() {
-        // Si ya está abierta en modo app standalone instalada, no molestar
+    // Solo mostrar el banner si el navegador ya disparó beforeinstallprompt y está listo
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        
+        // Si ya está en modo standalone, no mostrar
         if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
             return;
         }
@@ -112,39 +116,16 @@
                 banner.classList.remove('hidden');
             }
         }
-    }
-
-    // 1. Escuchar evento nativo de instalación (Android Chrome, Edge, etc.)
-    window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredPrompt = e;
-        showBannerIfEligible();
     });
 
-    // 2. En dispositivos/navegadores donde beforeinstallprompt no dispara de inmediato (ej. iOS Safari, escritorio)
-    window.addEventListener('DOMContentLoaded', () => {
-        setTimeout(showBannerIfEligible, 600);
-    });
-
-    // Función global detonada directamente por el clic
+    // Función que se ejecuta al presionar INSTALAR
     window.handlePwaInstall = async function() {
-        console.log('[PWA] Click en INSTALAR detectado. deferredPrompt:', deferredPrompt);
         if (deferredPrompt) {
             deferredPrompt.prompt();
             const choice = await deferredPrompt.userChoice;
-            console.log('[PWA] Elección del usuario:', choice);
+            console.log('[PWA] Elección:', choice);
             deferredPrompt = null;
             dismissPwaBanner();
-        } else {
-            console.warn('[PWA] deferredPrompt es null. Mostrando indicación al usuario.');
-            // Detectar iOS o Brave / Desktop
-            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-            if (isIOS) {
-                alert('Para instalar en iPhone/iPad:\n1. Toca el botón "Compartir" (ícono con flecha arriba)\n2. Selecciona "Agregar al inicio"');
-            } else {
-                // En Brave / Chrome de escritorio
-                alert('Para instalar:\nEn la barra de direcciones de tu navegador (arriba a la derecha), haz clic en el ícono de instalación de aplicación o en los 3 puntos (⋮) > "Instalar Flotify".');
-            }
         }
     };
 
