@@ -56,7 +56,7 @@
             </div>
 
             <!-- Botón INSTALAR en Móvil (en la misma fila, sin X) -->
-            <button id="pwa-install-btn-mobile" class="pwa-mobile-install-btn" style="background-color: #93c5fd; color: #0f172a; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; padding: 9px 18px; cursor: pointer; letter-spacing: 0.5px; flex-shrink: 0;">
+            <button id="pwa-install-btn-mobile" class="pwa-mobile-install-btn" style="background-color: #93c5fd; color: #0f172a; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; padding: 9px 18px; cursor: pointer; letter-spacing: 0.5px; flex-shrink: 0;" onclick="handlePwaInstall()">
                 INSTALAR
             </button>
 
@@ -81,7 +81,7 @@
 
             <!-- Botón INSTALAR idéntico en Desktop -->
             <div style="margin-top: 16px; display: flex; justify-content: flex-end;">
-                <button id="pwa-install-btn" style="background-color: #93c5fd; color: #0f172a; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; padding: 8px 24px; cursor: pointer; letter-spacing: 0.5px; transition: background-color 0.2s;">
+                <button id="pwa-install-btn" style="background-color: #93c5fd; color: #0f172a; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; padding: 8px 24px; cursor: pointer; letter-spacing: 0.5px; transition: background-color 0.2s;" onclick="handlePwaInstall()">
                     INSTALAR
                 </button>
             </div>
@@ -126,17 +126,22 @@
         setTimeout(showBannerIfEligible, 600);
     });
 
-    const triggerInstall = async () => {
+    // Función global detonada directamente por el clic
+    window.handlePwaInstall = async function() {
+        console.log('[PWA] Click en INSTALAR detectado. deferredPrompt:', deferredPrompt);
         if (deferredPrompt) {
             deferredPrompt.prompt();
-            const { outcome } = await deferredPrompt.userChoice;
+            const choice = await deferredPrompt.userChoice;
+            console.log('[PWA] Elección del usuario:', choice);
             deferredPrompt = null;
             dismissPwaBanner();
+        } else {
+            console.warn('[PWA] El navegador aún no ha disparado beforeinstallprompt o no cumple los criterios PWA en este momento.');
         }
     };
 
-    document.getElementById('pwa-install-btn')?.addEventListener('click', triggerInstall);
-    document.getElementById('pwa-install-btn-mobile')?.addEventListener('click', triggerInstall);
+    document.getElementById('pwa-install-btn')?.addEventListener('click', window.handlePwaInstall);
+    document.getElementById('pwa-install-btn-mobile')?.addEventListener('click', window.handlePwaInstall);
 
     function dismissPwaBanner() {
         const banner = document.getElementById('pwa-install-banner');
