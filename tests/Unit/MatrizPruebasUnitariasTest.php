@@ -87,13 +87,17 @@ class MatrizPruebasUnitariasTest extends TestCase
     }
 
     /**
-     * TC-U04: Regla Financiera RN-04 / SPOT SUNAT
-     * Regla:
-     *   - Flete Base
+     * TC-U04: Regla Financiera RN-04 / Mecánica SPOT SUNAT vs Atajo Cartavio
+     * Mecánica Operativa:
+     *   - Flete Base (Producción / Valor del Servicio)
      *   - IGV 18% (Factura Total = Flete * 1.18)
-     *   - Detracción Banco de la Nación 12% (Flete * 0.12)
-     *   - Líquido al bolsillo +6% (Flete * 1.06)
-     * Ecuación financiera: Líquido (1.06) + Detracción (0.12) = Factura Total (1.18)
+     *   - Atajo comercial Cartavio (+18% IGV - 12% Detracción = +6% directo en cuenta):
+     *       * Fondo Detracciones Banco de la Nación (12% sobre base): Flete * 0.12
+     *       * Ingreso Cobrado en Cuenta (+6% directo sobre base): Flete * 1.06
+     *   - Ecuación financiera de cuadre:
+     *       Ingreso en Cuenta (1.06) + Fondo Detracción (0.12) = Factura Total con IGV (1.18)
+     *   - Nota sobre Norma SUNAT estricta:
+     *       En SPOT formal, 12% sobre Factura Total = Factura * 0.12 (88% abono en cuenta).
      */
     public function test_tc_u04_regla_financiera_detracciones_y_liquido_bolsillo(): void
     {

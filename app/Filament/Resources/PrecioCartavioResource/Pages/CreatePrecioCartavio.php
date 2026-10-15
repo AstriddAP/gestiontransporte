@@ -9,4 +9,9 @@ use Filament\Resources\Pages\CreateRecord;
 class CreatePrecioCartavio extends CreateRecord
 {
     protected static string $resource = PrecioCartavioResource::class;
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }

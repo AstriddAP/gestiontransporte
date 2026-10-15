@@ -120,17 +120,36 @@ class MetricasProduccionService
         $utilidadNeta = round($produccionTotal - $inversionTotal, 2); // Utilidad neta directa en bolsillo (+6% - inversión)
         $margenPorcentaje = $produccionTotal > 0 ? round(($utilidadNeta / $produccionTotal) * 100, 1) : 0;
 
-        // Facturación SUNAT y Detracciones
-        // Base imponible / flete
+        /**
+         * LÓGICA CONTABLE Y MECÁNICA DE FACTURACIÓN (CARTAVIO / SPOT SUNAT):
+         *
+         * 1. Flete Base (Producción / Valor del Servicio Prestado):
+         *    $subtotalFlete = Total Toneladas x Tarifa Cartavio (ej. 2,112.29 TN x S/ 6.04 = S/ 12,758.23).
+         *    Representa el valor intrínseco del transporte realizado antes de impuestos y retenciones.
+         *
+         * 2. Factura Comercial con IGV (+18%):
+         *    $igvFactura = round($subtotalFlete * 0.18, 2); (ej. S/ 2,296.48)
+         *    $facturaTotal = $subtotalFlete + $igvFactura; (ej. S/ 15,054.71, correspondiente a Base * 1.18).
+         *
+         * 3. Mecánica SPOT Detracciones y Abono en Cuenta:
+         *    - Norma SUNAT estricta: La detracción del 12% se calcula sobre el total facturado
+         *      (S/ 15,054.71 x 12% = S/ 1,806.57 al Banco de la Nación) y a cuenta ingresa el 88% restante (S/ 13,248.14).
+         *    - Atajo Operativo Comercial Cartavio (aplicado en este sistema):
+         *      Diferencial aritmético (+18% IGV facturado - 12% detracción bancaria = +6% directo sobre flete base):
+         *      a) Ingreso Cobrado en Cuenta (+6%): $subtotalFlete * 1.06 = S/ 13,523.72 (dinero que efectivamente ingresa al banco).
+         *      b) Fondo Detracciones (Banco de la Nación 12%): $subtotalFlete * 0.12 = S/ 1,530.99.
+         *      Ecuación de cuadre financiero: 1.06 (Bolsillo) + 0.12 (Detracción) = 1.18 (Factura con IGV).
+         *      S/ 13,523.72 + S/ 1,530.99 = S/ 15,054.71.
+         *
+         * 4. Utilidad Operativa Líquida:
+         *    $utilidadNeta = Ingreso Cobrado en Cuenta (+6%) - Inversión Total (Costos Operativos).
+         *    (ej. S/ 13,523.72 - S/ 8,215.44 = S/ 5,308.28 de margen neto disponible).
+         */
         $subtotalFlete = $produccionBruta;
-        // Factura con 18% IGV
         $igvFactura = round($subtotalFlete * 0.18, 2);
         $facturaTotal = round($subtotalFlete + $igvFactura, 2);
-        // Detracción 12% (Banco de la Nación)
         $detraccionBanco = round($subtotalFlete * 0.12, 2);
-        // Líquido directo al bolsillo (+6% sobre la base imponible)
         $liquidoBolsillo = $produccionTotal;
-        // Utilidad total si se suma la detracción recuperada del Banco
         $utilidadConDetraccion = round($utilidadNeta + $detraccionBanco, 2);
 
         $promedioProduccionViaje = $totalViajes > 0 ? round($produccionTotal / $totalViajes, 2) : 0;
@@ -142,22 +161,26 @@ class MetricasProduccionService
             'total_toneladas' => $totalTn,
             'tarifa_cartavio' => $tarifaCartavio,
             // Desglose Factura / SUNAT
-            'subtotal_flete' => $subtotalFlete,
+            'subtotal_flete' => $subtotalFlete, // Flete Base / Producción
+            'flete_base' => $subtotalFlete,     // Alias aclaratorio
             'igv_factura' => $igvFactura,
             'factura_total' => $facturaTotal,
-            'detraccion_banco' => $detraccionBanco, // 12% al Banco de la Nación
+            'detraccion_banco' => $detraccionBanco, // Fondo Detracciones (Banco de la Nación)
+            'fondo_detracciones' => $detraccionBanco, // Alias aclaratorio
             'adicional_seis_porciento' => $adicionalSeisPorciento,
-            'produccion_total' => $produccionTotal, // Líquido directo (+6%)
-            'liquido_bolsillo' => $liquidoBolsillo,
-            // Inversión
+            'produccion_total' => $produccionTotal,
+            'liquido_bolsillo' => $liquidoBolsillo, // Ingreso Cobrado en Cuenta (+6%)
+            'ingreso_cobrado_cuenta' => $liquidoBolsillo, // Alias aclaratorio
+            // Inversión / Costos Operativos
             'gasto_combustible' => round($gastoCombustible, 2),
             'gasto_maestranza' => round($gastoMaestranza, 2),
             'pago_conductor' => round($pagoConductor, 2),
             'total_viaticos' => round($totalViaticos, 2),
             'inversion_total' => $inversionTotal,
-            // Resultados
-            'utilidad_neta' => $utilidadNeta, // Ganancia limpia en bolsillo
-            'utilidad_con_detraccion' => $utilidadConDetraccion, // Bolsillo + Detracción en Banco
+            // Resultados Operativos
+            'utilidad_neta' => $utilidadNeta, // Utilidad Operativa Líquida
+            'utilidad_operativa_liquida' => $utilidadNeta, // Alias aclaratorio
+            'utilidad_con_detraccion' => $utilidadConDetraccion,
             'margen_porcentaje' => $margenPorcentaje,
             'total_galones' => round($totalGalones, 2),
             'promedio_produccion_viaje' => $promedioProduccionViaje,
@@ -306,6 +329,71 @@ class MetricasProduccionService
             'produccion' => $produccionData,
             'inversion' => $inversionData,
             'utilidad' => $utilidadData,
+        ];
+    }
+
+    /**
+     * Obtiene los datos comparativos para el gráfico de evolución (Producción/Cobro vs Inversión vs Margen Líquido).
+     * Adapta la escala a vista semanal eliminando períodos vacíos en cero para evitar montañas artificiales.
+     */
+    public function obtenerComparativoGrafico(?int $vehiculoId = null, ?string $fechaDesde = null, ?string $fechaHasta = null): array
+    {
+        $semanas = $this->obtenerDesgloseSemanal($vehiculoId, $fechaDesde, $fechaHasta);
+
+        // Si tenemos semanas con operaciones en el rango, usamos vista semanal (sin ceros artificiales)
+        if ($semanas->isNotEmpty()) {
+            $labels = [];
+            $produccionData = [];
+            $inversionData = [];
+            $utilidadData = [];
+
+            foreach ($semanas as $semana) {
+                // Formato semanal conciso y legible, ej. "Sem 10/08 - 16/08"
+                $inicio = Carbon::parse($semana['inicio'])->format('d/m');
+                $fin = Carbon::parse($semana['fin'])->format('d/m');
+                $labels[] = "Sem {$inicio} - {$fin}";
+
+                // Serie Verde: Dinero efectivamente ingresado en cuenta (Flete Base + 6%)
+                $produccionData[] = (float) $semana['liquido_bolsillo'];
+                // Serie Roja: Costos operativos de la semana
+                $inversionData[] = (float) $semana['inversion_total'];
+                // Serie Celeste: Margen neto disponible (Utilidad Operativa Líquida)
+                $utilidadData[] = (float) $semana['saldo_neto'];
+            }
+
+            return [
+                'escala' => 'semanal',
+                'labels' => $labels,
+                'produccion' => $produccionData,
+                'inversion' => $inversionData,
+                'utilidad' => $utilidadData,
+            ];
+        }
+
+        // Si no hay semanas en el rango específico, buscar actividad histórica filtrando meses vacíos en cero
+        $historicoMensual = $this->obtenerComparativoMensual($vehiculoId, 12);
+
+        $labelsFiltrados = [];
+        $produccionFiltrada = [];
+        $inversionFiltrada = [];
+        $utilidadFiltrada = [];
+
+        foreach ($historicoMensual['labels'] as $i => $lbl) {
+            // Eliminar meses que estén completamente en cero para evitar la montaña artificial
+            if ($historicoMensual['produccion'][$i] > 0 || $historicoMensual['inversion'][$i] > 0) {
+                $labelsFiltrados[] = $lbl;
+                $produccionFiltrada[] = $historicoMensual['produccion'][$i];
+                $inversionFiltrada[] = $historicoMensual['inversion'][$i];
+                $utilidadFiltrada[] = $historicoMensual['utilidad'][$i];
+            }
+        }
+
+        return [
+            'escala' => 'mensual',
+            'labels' => $labelsFiltrados,
+            'produccion' => $produccionFiltrada,
+            'inversion' => $inversionFiltrada,
+            'utilidad' => $utilidadFiltrada,
         ];
     }
 

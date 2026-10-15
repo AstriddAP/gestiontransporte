@@ -9,4 +9,9 @@ use Filament\Resources\Pages\CreateRecord;
 class CreatePermiso extends CreateRecord
 {
     protected static string $resource = PermisoResource::class;
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }

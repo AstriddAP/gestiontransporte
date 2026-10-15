@@ -28,15 +28,15 @@ class ProduccionInversionOverview extends BaseWidget
         $esPositivo = $resumen['utilidad_neta'] >= 0;
 
         return [
-            Stat::make('Líquido al Bolsillo (+6%)', 'S/ ' . number_format($resumen['liquido_bolsillo'], 2))
-                ->description("Base flete: S/ " . number_format($resumen['subtotal_flete'], 2) . " • " . number_format($resumen['total_toneladas'], 2) . " TN")
-                ->descriptionIcon('heroicon-m-banknotes')
+            Stat::make('Flete Base / Producción', 'S/ ' . number_format($resumen['subtotal_flete'], 2))
+                ->description("Ingreso en cuenta (+6%): S/ " . number_format($resumen['liquido_bolsillo'], 2) . " • " . number_format($resumen['total_toneladas'], 2) . " TN")
+                ->descriptionIcon('heroicon-m-truck')
                 ->color('success')
                 ->chart([
                     $resumen['subtotal_flete'] * 0.4,
                     $resumen['subtotal_flete'] * 0.7,
+                    $resumen['subtotal_flete'] * 0.9,
                     $resumen['subtotal_flete'],
-                    $resumen['liquido_bolsillo'],
                 ]),
 
             Stat::make('Inversión / Costos Operativos', 'S/ ' . number_format($resumen['inversion_total'], 2))
@@ -50,8 +50,8 @@ class ProduccionInversionOverview extends BaseWidget
                     $resumen['inversion_total'],
                 ]),
 
-            Stat::make('Ganancia Neta en Bolsillo', 'S/ ' . number_format($resumen['utilidad_neta'], 2))
-                ->description("Margen: {$resumen['margen_porcentaje']}% • Cobro (+6%) menos gastos")
+            Stat::make('Utilidad Operativa Líquida', 'S/ ' . number_format($resumen['utilidad_neta'], 2))
+                ->description("Margen: {$resumen['margen_porcentaje']}% • Cobrado en cuenta (+6%) menos costos")
                 ->descriptionIcon($esPositivo ? 'heroicon-m-check-badge' : 'heroicon-m-exclamation-triangle')
                 ->color($esPositivo ? 'primary' : 'danger')
                 ->chart([
@@ -61,8 +61,8 @@ class ProduccionInversionOverview extends BaseWidget
                     $resumen['utilidad_neta'],
                 ]),
 
-            Stat::make('Detracciones (12% en Banco)', 'S/ ' . number_format($resumen['detraccion_banco'], 2))
-                ->description("Factura: S/ " . number_format($resumen['factura_total'], 2) . " (+18% IGV)")
+            Stat::make('Fondo Detracciones (Banco de la Nación)', 'S/ ' . number_format($resumen['detraccion_banco'], 2))
+                ->description("12% retenido • Factura: S/ " . number_format($resumen['factura_total'], 2) . " (+18% IGV)")
                 ->descriptionIcon('heroicon-m-building-library')
                 ->color('warning'),
         ];

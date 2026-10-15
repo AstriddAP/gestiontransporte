@@ -81,7 +81,7 @@
             <div style="border-radius: 0.75rem; padding: 1rem; border: 1px solid rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.04);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
                     <span style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #10b981;">
-                        4. Líquido al Bolsillo (+6%)
+                        4. Ingreso Cobrado en Cuenta (+6%)
                     </span>
                     <span style="display: inline-block; width: 1.25rem; height: 1.25rem; line-height: 1.25rem; text-align: center; border-radius: 9999px; background: rgba(16, 185, 129, 0.2); color: #10b981; font-size: 0.7rem; font-weight: 700;">
                         4
@@ -91,7 +91,7 @@
                     S/ {{ number_format($totales['liquido_bolsillo'], 2) }}
                 </div>
                 <div style="font-size: 0.75rem; color: #34d399; margin-top: 0.25rem;">
-                    Flete Base + 6% Cobro Directo
+                    Flete Base + 6% Cobro en Cuenta
                 </div>
             </div>
         </div>
@@ -107,9 +107,9 @@
                         <th style="padding: 0.75rem 0.75rem; text-align: right;">Flete Base</th>
                         <th style="padding: 0.75rem 0.75rem; text-align: right; color: #f59e0b;">Factura (+18%)</th>
                         <th style="padding: 0.75rem 0.75rem; text-align: right; color: #3b82f6;">Detracción (12%)</th>
-                        <th style="padding: 0.75rem 0.75rem; text-align: right; color: #10b981; font-weight: 800;">Líquido (+6%)</th>
-                        <th style="padding: 0.75rem 0.75rem; text-align: right; color: #f43f5e;">Inversión (Gastos)</th>
-                        <th style="padding: 0.75rem 1rem; text-align: right; color: #06b6d4; font-weight: 800;">Ganancia Neta</th>
+                        <th style="padding: 0.75rem 0.75rem; text-align: right; color: #10b981; font-weight: 800;">Ingreso en Cuenta (+6%)</th>
+                        <th style="padding: 0.75rem 0.75rem; text-align: right; color: #f43f5e;">Costos Operativos</th>
+                        <th style="padding: 0.75rem 1rem; text-align: right; color: #06b6d4; font-weight: 800;">Utilidad Operativa Líquida</th>
                     </tr>
                 </thead>
                 <tbody>

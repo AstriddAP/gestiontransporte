@@ -19,27 +19,29 @@ class ProduccionInversionChart extends ChartWidget
     public function getHeading(): string
     {
         $vehiculoId = !empty($this->filters['vehiculo_id']) ? (int) $this->filters['vehiculo_id'] : null;
+        $sujeto = 'Toda la Flota';
 
         if ($vehiculoId) {
             $vehiculo = Vehiculo::find($vehiculoId);
-            $placa = $vehiculo ? $vehiculo->placa : "ID #{$vehiculoId}";
-            return "Evolución Mensual — Carro {$placa} (Producción vs Inversión)";
+            $sujeto = $vehiculo ? "Carro {$vehiculo->placa}" : "Carro ID #{$vehiculoId}";
         }
 
-        return 'Evolución Mensual — Toda la Flota (Producción vs Inversión)';
+        return "Evolución Semanal — {$sujeto} (Ingresos vs Costos)";
     }
 
     protected function getData(): array
     {
         $service = app(MetricasProduccionService::class);
         $vehiculoId = !empty($this->filters['vehiculo_id']) ? (int) $this->filters['vehiculo_id'] : null;
+        $fechaDesde = !empty($this->filters['fecha_desde']) ? $this->filters['fecha_desde'] : null;
+        $fechaHasta = !empty($this->filters['fecha_hasta']) ? $this->filters['fecha_hasta'] : null;
 
-        $historico = $service->obtenerComparativoMensual($vehiculoId, 6);
+        $historico = $service->obtenerComparativoGrafico($vehiculoId, $fechaDesde, $fechaHasta);
 
         return [
             'datasets' => [
                 [
-                    'label' => 'Producción Neta (+6%)',
+                    'label' => 'Ingreso Cobrado en Cuenta (+6%)',
                     'data' => $historico['produccion'],
                     'borderColor' => '#10b981',
                     'backgroundColor' => 'rgba(16, 185, 129, 0.15)',
@@ -48,11 +50,11 @@ class ProduccionInversionChart extends ChartWidget
                     'pointBackgroundColor' => '#10b981',
                     'pointBorderColor' => '#ffffff',
                     'pointBorderWidth' => 2,
-                    'pointRadius' => 4,
-                    'pointHoverRadius' => 7,
+                    'pointRadius' => 5,
+                    'pointHoverRadius' => 8,
                 ],
                 [
-                    'label' => 'Inversión Total (Gastos)',
+                    'label' => 'Costos Operativos (Inversión)',
                     'data' => $historico['inversion'],
                     'borderColor' => '#f43f5e',
                     'backgroundColor' => 'rgba(244, 63, 94, 0.12)',
@@ -61,11 +63,11 @@ class ProduccionInversionChart extends ChartWidget
                     'pointBackgroundColor' => '#f43f5e',
                     'pointBorderColor' => '#ffffff',
                     'pointBorderWidth' => 2,
-                    'pointRadius' => 4,
-                    'pointHoverRadius' => 7,
+                    'pointRadius' => 5,
+                    'pointHoverRadius' => 8,
                 ],
                 [
-                    'label' => 'Ganancia Neta en Bolsillo',
+                    'label' => 'Utilidad Operativa Líquida',
                     'data' => $historico['utilidad'],
                     'borderColor' => '#06b6d4',
                     'backgroundColor' => 'rgba(6, 182, 212, 0.20)',
@@ -74,8 +76,8 @@ class ProduccionInversionChart extends ChartWidget
                     'pointBackgroundColor' => '#06b6d4',
                     'pointBorderColor' => '#ffffff',
                     'pointBorderWidth' => 2,
-                    'pointRadius' => 5,
-                    'pointHoverRadius' => 8,
+                    'pointRadius' => 6,
+                    'pointHoverRadius' => 9,
                 ],
             ],
             'labels' => $historico['labels'],
