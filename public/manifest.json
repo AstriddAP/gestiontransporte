@@ -1,6 +1,6 @@
 {
-  "name": "Flotify Transporte",
-  "short_name": "Flotify Transporte",
+  "name": "Flotify",
+  "short_name": "Flotify",
   "start_url": "/login",
   "display": "standalone",
   "background_color": "#000000",

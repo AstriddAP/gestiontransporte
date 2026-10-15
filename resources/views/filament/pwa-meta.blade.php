@@ -8,12 +8,12 @@
 <script>
     // Se captura lo antes posible para no perder el evento del navegador
     window.__pwaBip = null;
-    window.addEventListener('beforeinstallprompt', function (e) {
+    window.addEventListener('beforeinstallprompt', function(e) {
         window.__pwaBip = e;
     });
     if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function () {
-            navigator.serviceWorker.register('/sw.js').catch(function () {});
+        window.addEventListener('load', function() {
+            navigator.serviceWorker.register('/sw.js').catch(function() {});
         });
     }
 </script>

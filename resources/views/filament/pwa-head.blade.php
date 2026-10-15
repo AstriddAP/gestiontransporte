@@ -17,7 +17,7 @@
     const domNode = document.getElementById("pwa-install");
     const root = ReactDOM.createRoot(domNode);
     // Sin showDialog() forzado: la tarjeta solo aparece cuando el navegador
-    // realmente permite instalar (igual que en Atenea). Así el botón nunca miente.
+    // realmente permite instalar. Así el botón nunca miente.
     root.render(
         <pwa-install
             manifest-url="/manifest.json"
