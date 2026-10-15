@@ -18,7 +18,7 @@
 
 <div id="pwa-install"></div>
 
-<!-- React 18 & Babel & Bundle exacto de Atenea -->
+<!-- React 18, Babel y bundle idéntico a Atenea -->
 <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
 <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
@@ -30,6 +30,9 @@
     var nombreEmpresa = "Flotify Transporte";
     var logoEmpresa = "/images/flotify-192x192.webp";
     
+    // Limpiar sessionStorage como en Atenea
+    window.sessionStorage.removeItem("pwa-hide-install");
+
     const domNode = document.getElementById("pwa-install");
     const root = ReactDOM.createRoot(domNode);
     root.render(
@@ -41,4 +44,12 @@
             icon={logoEmpresa}
         />
     );
+
+    // Asegurar visibilidad y estado interactivo
+    setTimeout(() => {
+        const el = domNode.querySelector("pwa-install");
+        if (el && typeof el.showDialog === 'function') {
+            el.showDialog(true);
+        }
+    }, 400);
 </script>
