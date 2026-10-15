@@ -1,8 +1,7 @@
 {
-  "name": "Gestión Transporte Flotify",
+  "name": "Flotify Transporte",
   "short_name": "Flotify",
-  "description": "Sistema de Gestión de Transporte, Cisternas y Flota Operativa",
-  "id": "/?source=pwa",
+  "description": "Flotify Transporte » Mejora tu experiencia con Flotify. Instala nuestra app o crea un acceso directo",
   "start_url": "/login",
   "scope": "/",
   "display": "standalone",
