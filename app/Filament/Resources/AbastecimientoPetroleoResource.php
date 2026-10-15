@@ -38,6 +38,7 @@ class AbastecimientoPetroleoResource extends Resource
         $user = auth()->user();
         $isConductor = $user?->esConductor() ?? false;
         $conductorId = $isConductor ? $user?->conductor?->id : null;
+        $puedeGestionarGrifoPrecio = !$isConductor || ($user?->tienePermiso('abastecimientos.gestionar_grifo_precio') ?? false);
 
         return $form
             ->schema([
@@ -73,14 +74,96 @@ class AbastecimientoPetroleoResource extends Resource
 
                 Forms\Components\DateTimePicker::make('fecha_hora_abastecimiento')
                     ->label('Fecha y Hora de Abastecimiento')
-                    ->default(now())
+                    ->seconds(false)
+                    ->displayFormat('d/m/Y H:i')
+                    ->default(now()->startOfMinute())
+                    ->live()
+                    ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) use ($puedeGestionarGrifoPrecio) {
+                        if (!$puedeGestionarGrifoPrecio) {
+                            $empresaId = $get('empresa_id') ?? auth()->user()?->empresa_id;
+                            $precio = app(\App\Services\ProrrateoCombustibleService::class)
+                                ->obtenerPrecioPetroleoVigente($state ?? now(), $empresaId);
+                            $set('precio_por_galon', $precio);
+                            $galones = (float) $get('cantidad_galones');
+                            if ($galones > 0) {
+                                $set('costo_total', round($galones * (float) $precio, 2));
+                            }
+                        }
+                    })
                     ->required(),
+
+                Forms\Components\Select::make('grifo_id')
+                    ->label('Grifo / Lugar de Carga')
+                    ->relationship('grifo', 'nombre', function (Builder $query, Forms\Get $get) use ($user) {
+                        $empresaId = $get('empresa_id') ?? $user?->empresa_id;
+                        if ($empresaId) {
+                            $query->where('empresa_id', $empresaId);
+                        }
+                        $query->where('estado', 'A');
+                    })
+                    ->searchable()
+                    ->preload()
+                    ->live()
+                    ->visible(fn() => $puedeGestionarGrifoPrecio)
+                    ->required(fn() => $puedeGestionarGrifoPrecio)
+                    ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) {
+                        if ($state) {
+                            $grifo = \App\Models\Grifo::find($state);
+                            if ($grifo && $grifo->precio_referencial > 0) {
+                                $set('precio_por_galon', (float) $grifo->precio_referencial);
+                                $galones = (float) $get('cantidad_galones');
+                                if ($galones > 0) {
+                                    $set('costo_total', round($galones * (float) $grifo->precio_referencial, 2));
+                                }
+                            }
+                        }
+                    }),
 
                 Forms\Components\TextInput::make('cantidad_galones')
                     ->label('Cantidad de Galones')
                     ->numeric()
                     ->suffix('Galones')
+                    ->live(onBlur: true)
+                    ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) {
+                        $galones = (float) $state;
+                        $precio = (float) $get('precio_por_galon');
+                        if ($galones > 0 && $precio > 0) {
+                            $set('costo_total', round($galones * $precio, 2));
+                        }
+                    })
                     ->required(),
+
+                Forms\Components\TextInput::make('precio_por_galon')
+                    ->label('Precio por Galón')
+                    ->numeric()
+                    ->prefix('S/')
+                    ->default(function (Forms\Get $get) use ($user) {
+                        $fecha = $get('fecha_hora_abastecimiento') ?? now();
+                        $empresaId = $get('empresa_id') ?? $user?->empresa_id;
+                        return app(\App\Services\ProrrateoCombustibleService::class)
+                            ->obtenerPrecioPetroleoVigente($fecha, $empresaId);
+                    })
+                    ->live(onBlur: true)
+                    ->visible(fn() => $puedeGestionarGrifoPrecio)
+                    ->dehydrated(true)
+                    ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) {
+                        $precio = (float) $state;
+                        $galones = (float) $get('cantidad_galones');
+                        if ($galones > 0 && $precio > 0) {
+                            $set('costo_total', round($galones * $precio, 2));
+                        }
+                    })
+                    ->helperText('Precio del galón según el grifo seleccionado (puedes ajustarlo si varió).')
+                    ->required(fn() => $puedeGestionarGrifoPrecio),
+
+                Forms\Components\TextInput::make('costo_total')
+                    ->label('Costo Total Estimado')
+                    ->numeric()
+                    ->prefix('S/')
+                    ->readOnly()
+                    ->visible(!$isConductor)
+                    ->helperText('Calculado automáticamente (Galones × Precio).')
+                    ->dehydrated(true),
 
                 Forms\Components\Select::make('abastecimiento_padre_id')
                     ->label('¿Complementa a una carga anterior?')
@@ -112,7 +195,7 @@ class AbastecimientoPetroleoResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery()->with(['empresa', 'conductor']);
+        $query = parent::getEloquentQuery()->with(['empresa', 'conductor', 'grifo']);
         $user = auth()->user();
 
         if ($user?->esConductor()) {
@@ -128,6 +211,7 @@ class AbastecimientoPetroleoResource extends Resource
     public static function table(Table $table): Table
     {
         $isConductor = auth()->user()?->esConductor() ?? false;
+        $puedeGestionarGrifoPrecio = !auth()->user()?->esConductor() || (auth()->user()?->tienePermiso('abastecimientos.gestionar_grifo_precio') ?? false);
 
         return $table
             ->columns([
@@ -142,6 +226,13 @@ class AbastecimientoPetroleoResource extends Resource
                 Tables\Columns\TextColumn::make('fecha_hora_abastecimiento')
                     ->label('Fecha y Hora')
                     ->dateTime('d/m/Y H:i')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('grifo.nombre')
+                    ->label('Grifo / Lugar')
+                    ->placeholder('-')
+                    ->badge()
+                    ->color('info')
+                    ->visible($puedeGestionarGrifoPrecio)
                     ->sortable(),
                 Tables\Columns\TextColumn::make('conductor')
                     ->label('Conductor')
@@ -158,6 +249,16 @@ class AbastecimientoPetroleoResource extends Resource
                     ->label('Galones')
                     ->suffix(' Gal')
                     ->sortable(),
+                Tables\Columns\TextColumn::make('precio_por_galon')
+                    ->label('Precio Galón')
+                    ->money('PEN')
+                    ->visible($puedeGestionarGrifoPrecio)
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('costo_total')
+                    ->label('Costo Total')
+                    ->money('PEN')
+                    ->sortable()
+                    ->hidden($isConductor),
                 Tables\Columns\TextColumn::make('abastecimientoPadre.id')
                     ->label('Agrupado Con')
                     ->formatStateUsing(function ($record) {

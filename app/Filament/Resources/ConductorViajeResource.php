@@ -94,6 +94,11 @@ class ConductorViajeResource extends Resource
                     ->label('Peso Neto (kg)')
                     ->numeric(decimalPlaces: 2)
                     ->placeholder('0.00'),
+                Tables\Columns\TextColumn::make('costo_combustible_asignado')
+                    ->label('Petróleo Asignado')
+                    ->money('PEN')
+                    ->visible(fn() => auth()->user()?->tienePermiso('abastecimientos.gestionar_grifo_precio') ?? false)
+                    ->placeholder('S/ 0.00'),
             ])
             ->defaultSort('fecha_hora_salida', 'desc')
             ->filtersLayout(Tables\Enums\FiltersLayout::AboveContent)

@@ -15,6 +15,9 @@ class AbastecimientoPetroleo extends Model
 
     protected $casts = [
         'fecha_hora_abastecimiento' => 'datetime',
+        'cantidad_galones' => 'decimal:2',
+        'precio_por_galon' => 'decimal:2',
+        'costo_total' => 'decimal:2',
     ];
 
     protected static function booted(): void
@@ -26,6 +29,16 @@ class AbastecimientoPetroleo extends Model
         static::creating(function (AbastecimientoPetroleo $item) {
             if (empty($item->empresa_id)) {
                 $item->empresa_id = auth()->user()?->empresa_id ?? 1;
+            }
+        });
+
+        static::saving(function (AbastecimientoPetroleo $item) {
+            if (empty($item->precio_por_galon)) {
+                $item->precio_por_galon = app(\App\Services\ProrrateoCombustibleService::class)
+                    ->obtenerPrecioPetroleoVigente($item->fecha_hora_abastecimiento ?? now(), $item->empresa_id);
+            }
+            if (!empty($item->cantidad_galones) && !empty($item->precio_por_galon)) {
+                $item->costo_total = round((float) $item->cantidad_galones * (float) $item->precio_por_galon, 2);
             }
         });
 
@@ -50,6 +63,11 @@ class AbastecimientoPetroleo extends Model
     public function conductor(): BelongsTo
     {
         return $this->belongsTo(Conductor::class);
+    }
+
+    public function grifo(): BelongsTo
+    {
+        return $this->belongsTo(Grifo::class);
     }
 
     public function abastecimientoPadre(): BelongsTo

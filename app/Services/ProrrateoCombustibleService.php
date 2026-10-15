@@ -77,9 +77,15 @@ class ProrrateoCombustibleService
                 ? $abastecimientosPrincipales[$i + 1]->fecha_hora_abastecimiento 
                 : null;
 
-            // Precio vigente a la fecha de inicio del bloque para la empresa
-            $precioPorGalon   = $this->obtenerPrecioPetroleoVigente($fechaInicio, $principal->empresa_id);
-            $costoTotalBloque = $totalGalones * $precioPorGalon;
+            // Precio del bloque: si el abastecimiento tiene precio_por_galon registrado, lo usa; si no, obtiene el vigente
+            $precioPrincipal = (float) ($principal->precio_por_galon ?: $this->obtenerPrecioPetroleoVigente($fechaInicio, $principal->empresa_id));
+            $costoTotalBloque = ((float) $principal->cantidad_galones) * $precioPrincipal;
+
+            // Sumar costo de cargas hijas agrupadas con su respectivo precio
+            foreach ($principal->abastecimientosHijos as $hijo) {
+                $precioHijo = (float) ($hijo->precio_por_galon ?: $precioPrincipal);
+                $costoTotalBloque += ((float) $hijo->cantidad_galones) * $precioHijo;
+            }
 
             // Viajes en el intervalo [fechaInicio, fechaFin)
             $queryViajes = Viaje::where('conductor_id', $conductorId)

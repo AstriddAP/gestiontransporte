@@ -15,6 +15,7 @@ class ProcessTicketOcr implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $viaje;
+    public bool $deleteWhenMissingModels = true;
     public int $tries = 3;
     public int $backoff = 5;
 
