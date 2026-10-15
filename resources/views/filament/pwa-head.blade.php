@@ -1,56 +1,44 @@
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#06b6d4">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Flotify">
-<link rel="apple-touch-icon" href="/images/icon-192.png">
+<link rel="apple-touch-icon" href="/images/flotify-192x192.webp">
 
 <!-- Service Worker Registration -->
 <script>
     if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-            navigator.serviceWorker.register('/sw.js').catch(err => {
+        window.addEventListener('load', function() {
+            navigator.serviceWorker.register('/sw.js').catch(function(err) {
                 console.log('SW registration note: ', err);
             });
         });
     }
 </script>
 
-<!-- Bundle exacto y verificado de pwa-install (idéntico al de Atenea V7) -->
+<div id="pwa-install"></div>
+
+<!-- React 18 & Babel & Bundle exacto de Atenea -->
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 <script src="/js/pwa-install.bundle.js"></script>
 
-<pwa-install
-    id="flotify-pwa-install"
-    manifest-url="/manifest.json"
-    name="Flotify Transporte"
-    description="Flotify Transporte"
-    install-description="Flotify Transporte » Mejora tu experiencia con Flotify. Instala nuestra app o crea un acceso directo"
-    icon="/images/icon-192.png">
-</pwa-install>
-
-<script>
-    window.addEventListener('DOMContentLoaded', () => {
-        const pwaEl = document.getElementById('flotify-pwa-install');
-        if (pwaEl) {
-            sessionStorage.removeItem('pwa-hide-install');
-            if (!window.matchMedia('(display-mode: standalone)').matches) {
-                setTimeout(() => {
-                    if (typeof pwaEl.showDialog === 'function') {
-                        pwaEl.showDialog(true);
-                    }
-                }, 300);
-            }
-        }
-    });
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-        console.log('[PWA] beforeinstallprompt recibido');
-        const pwaEl = document.getElementById('flotify-pwa-install');
-        if (pwaEl) {
-            pwaEl.externalPromptEvent = e;
-            if (typeof pwaEl.showDialog === 'function') {
-                pwaEl.showDialog(true);
-            }
-        }
-    });
+<script type="text/babel">
+    var descriptionMetadata = "Flotify Transporte » Mejora tu experiencia con Flotify. Instala nuestra app o crea un acceso directo";
+    var titleMetadata = "Flotify Transporte";
+    var nombreEmpresa = "Flotify Transporte";
+    var logoEmpresa = "/images/flotify-192x192.webp";
+    
+    const domNode = document.getElementById("pwa-install");
+    const root = ReactDOM.createRoot(domNode);
+    root.render(
+        <pwa-install
+            manifest-url="/manifest.json"
+            install-description={descriptionMetadata}
+            name={nombreEmpresa}
+            description={titleMetadata}
+            icon={logoEmpresa}
+        />
+    );
 </script>

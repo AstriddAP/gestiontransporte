@@ -1,26 +1,40 @@
 {
   "name": "Flotify Transporte",
-  "short_name": "Flotify",
-  "description": "Flotify Transporte » Mejora tu experiencia con Flotify. Instala nuestra app o crea un acceso directo",
+  "short_name": "Flotify Transporte",
   "start_url": "/login",
-  "scope": "/",
   "display": "standalone",
-  "background_color": "#09090b",
-  "theme_color": "#06b6d4",
-  "orientation": "portrait-primary",
-  "lang": "es",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "icons": [
     {
-      "src": "/images/icon-192.png",
+      "src": "/images/flotify-144x144.png",
       "type": "image/png",
+      "sizes": "144x144",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/flotify-192x192.webp",
+      "type": "image/webp",
       "sizes": "192x192",
       "purpose": "maskable any"
     },
     {
-      "src": "/images/icon-512.png",
+      "src": "/images/flotify-256x256.webp",
+      "type": "image/webp",
+      "sizes": "256x256",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "/images/flotify-512x512.png",
       "type": "image/png",
       "sizes": "512x512",
       "purpose": "maskable any"
     }
+  ],
+  "description": "Flotify Transporte » Mejora tu experiencia con Flotify. Instala nuestra app o crea un acceso directo",
+  "lang": "es",
+  "categories": [
+    "transport",
+    "logistics"
   ]
 }
