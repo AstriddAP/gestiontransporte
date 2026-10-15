@@ -1,21 +1,3 @@
-<link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#000000">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Flotify">
-<link rel="apple-touch-icon" href="/images/flotify-192x192.webp">
-
-<!-- Service Worker Registration -->
-<script>
-    if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function() {
-            navigator.serviceWorker.register('/sw.js').catch(function(err) {
-                console.log('SW registration note: ', err);
-            });
-        });
-    }
-</script>
-
 <div id="pwa-install"></div>
 
 <!-- React 18, Babel y bundle idéntico a Atenea -->
@@ -29,12 +11,13 @@
     var titleMetadata = "Flotify Transporte";
     var nombreEmpresa = "Flotify Transporte";
     var logoEmpresa = "/images/flotify-192x192.webp";
-    
-    // Limpiar sessionStorage como en Atenea
+
     window.sessionStorage.removeItem("pwa-hide-install");
 
     const domNode = document.getElementById("pwa-install");
     const root = ReactDOM.createRoot(domNode);
+    // Sin showDialog() forzado: la tarjeta solo aparece cuando el navegador
+    // realmente permite instalar (igual que en Atenea). Así el botón nunca miente.
     root.render(
         <pwa-install
             manifest-url="/manifest.json"
@@ -42,14 +25,7 @@
             name={nombreEmpresa}
             description={titleMetadata}
             icon={logoEmpresa}
+            externalPromptEvent={window.__pwaBip}
         />
     );
-
-    // Asegurar visibilidad y estado interactivo
-    setTimeout(() => {
-        const el = domNode.querySelector("pwa-install");
-        if (el && typeof el.showDialog === 'function') {
-            el.showDialog(true);
-        }
-    }, 400);
 </script>

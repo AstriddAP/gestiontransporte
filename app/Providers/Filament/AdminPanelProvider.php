@@ -51,6 +51,10 @@ class AdminPanelProvider extends PanelProvider
                 fn () => view('filament.topbar-user-greeting')
             )
             ->renderHook(
+                \Filament\View\PanelsRenderHook::HEAD_END,
+                fn () => request()->routeIs('filament.admin.auth.login') ? view('filament.pwa-meta') : ''
+            )
+            ->renderHook(
                 \Filament\View\PanelsRenderHook::BODY_START,
                 fn () => request()->routeIs('filament.admin.auth.login') ? view('filament.pwa-head') : ''
             )
