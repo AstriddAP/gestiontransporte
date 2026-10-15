@@ -52,7 +52,7 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 \Filament\View\PanelsRenderHook::BODY_START,
-                fn () => view('filament.pwa-head')
+                fn () => request()->routeIs('filament.admin.auth.login') ? view('filament.pwa-head') : ''
             )
             ->colors([
                 'primary' => Color::Cyan,
