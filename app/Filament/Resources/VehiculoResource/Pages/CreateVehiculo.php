@@ -3,7 +3,7 @@
 namespace App\Filament\Resources\VehiculoResource\Pages;
 
 use App\Filament\Resources\VehiculoResource;
-use Filament\Actions;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateVehiculo extends CreateRecord
@@ -13,5 +13,13 @@ class CreateVehiculo extends CreateRecord
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
+    }
+
+    protected function getCancelFormAction(): Action
+    {
+        return Action::make('cancel')
+            ->label('Cancelar')
+            ->url($this->getResource()::getUrl('index'))
+            ->color('gray');
     }
 }

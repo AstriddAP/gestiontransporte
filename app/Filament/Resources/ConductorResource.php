@@ -63,7 +63,7 @@ class ConductorResource extends Resource
                     ->visible(fn() => \Filament\Facades\Filament::auth()->user()?->esSistemas())
                     ->required(),
                 Forms\Components\TextInput::make('dni')
-                    ->label('DNI / Doc. Identidad')
+                    ->label('Documento de Identidad')
                     ->required()
                     ->maxLength(20)
                     ->unique(ignoreRecord: true),

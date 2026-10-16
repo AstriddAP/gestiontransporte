@@ -37,6 +37,16 @@ class GastoMaestranzaResource extends Resource
         return false;
     }
 
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery()->with(['empresa', 'vehiculo']);
+        $user = auth()->user();
+        if ($user && ! $user->esSistemas()) {
+            $query->where('empresa_id', $user->empresa_id);
+        }
+        return $query;
+    }
+
     public static function form(Form $form): Form
     {
         return $form

@@ -29,4 +29,12 @@ class EditCisterna extends EditRecord
     {
         return $this->getResource()::getUrl('index');
     }
+
+    protected function getCancelFormAction(): \Filament\Actions\Action
+    {
+        return \Filament\Actions\Action::make('cancel')
+            ->label('Cancelar')
+            ->url($this->getResource()::getUrl('index'))
+            ->color('gray');
+    }
 }

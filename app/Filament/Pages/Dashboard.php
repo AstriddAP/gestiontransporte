@@ -45,7 +45,11 @@ class Dashboard extends BaseDashboard
 
         if (empty($this->filters['fecha_desde']) && empty($this->filters['fecha_hasta'])) {
             // Detección inteligente del último mes con actividad operativa
-            $ultimoViaje = \App\Models\Viaje::orderBy('fecha_hora_salida', 'desc')->first();
+            $viajeQuery = \App\Models\Viaje::query();
+            if ($user && !$user->esSistemas() && $user->empresa_id) {
+                $viajeQuery->where('empresa_id', $user->empresa_id);
+            }
+            $ultimoViaje = $viajeQuery->orderBy('fecha_hora_salida', 'desc')->first();
             if ($ultimoViaje && $ultimoViaje->fecha_hora_salida) {
                 $fechaRef = \Carbon\Carbon::parse($ultimoViaje->fecha_hora_salida);
                 $this->filters['fecha_desde'] = $fechaRef->copy()->startOfMonth()->toDateString();
@@ -84,7 +88,12 @@ class Dashboard extends BaseDashboard
                             ->live()
                             ->afterStateUpdated(function ($state, callable $set) {
                                 if ($state === 'mes_activo') {
-                                    $ult = \App\Models\Viaje::orderBy('fecha_hora_salida', 'desc')->first();
+                                    $user = auth()->user();
+                                    $viajeQuery = \App\Models\Viaje::query();
+                                    if ($user && !$user->esSistemas() && $user->empresa_id) {
+                                        $viajeQuery->where('empresa_id', $user->empresa_id);
+                                    }
+                                    $ult = $viajeQuery->orderBy('fecha_hora_salida', 'desc')->first();
                                     if ($ult && $ult->fecha_hora_salida) {
                                         $f = \Carbon\Carbon::parse($ult->fecha_hora_salida);
                                         $set('fecha_desde', $f->copy()->startOfMonth()->toDateString());
