@@ -38,7 +38,7 @@ class AbastecimientoPetroleoResource extends Resource
         $user = auth()->user();
         $isConductor = $user?->esConductor() ?? false;
         $conductorId = $isConductor ? $user?->conductor?->id : null;
-        $puedeGestionarGrifoPrecio = !$isConductor || ($user?->tienePermiso('abastecimientos.gestionar_grifo_precio') ?? false);
+        $puedeGestionarGrifoPrecio = $user?->esSistemas() || ($user?->tienePermiso('abastecimientos.gestionar_grifo_precio') ?? false);
 
         return $form
             ->schema([
@@ -127,6 +127,13 @@ class AbastecimientoPetroleoResource extends Resource
                     ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) {
                         $galones = (float) $state;
                         $precio = (float) $get('precio_por_galon');
+                        if ($precio <= 0) {
+                            $fecha = $get('fecha_hora_abastecimiento') ?? now();
+                            $empresaId = $get('empresa_id') ?? auth()->user()?->empresa_id;
+                            $precio = app(\App\Services\ProrrateoCombustibleService::class)
+                                ->obtenerPrecioPetroleoVigente($fecha, $empresaId);
+                            $set('precio_por_galon', $precio);
+                        }
                         if ($galones > 0 && $precio > 0) {
                             $set('costo_total', round($galones * $precio, 2));
                         }
@@ -211,7 +218,7 @@ class AbastecimientoPetroleoResource extends Resource
     public static function table(Table $table): Table
     {
         $isConductor = auth()->user()?->esConductor() ?? false;
-        $puedeGestionarGrifoPrecio = !auth()->user()?->esConductor() || (auth()->user()?->tienePermiso('abastecimientos.gestionar_grifo_precio') ?? false);
+        $puedeGestionarGrifoPrecio = auth()->user()?->esSistemas() || (auth()->user()?->tienePermiso('abastecimientos.gestionar_grifo_precio') ?? false);
 
         return $table
             ->columns([
