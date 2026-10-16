@@ -97,7 +97,7 @@ class ConductorViajeResource extends Resource
                 Tables\Columns\TextColumn::make('costo_combustible_asignado')
                     ->label('Petróleo Asignado')
                     ->money('PEN')
-                    ->visible(fn() => auth()->user()?->tienePermiso('abastecimientos.gestionar_grifo_precio') ?? false)
+                    ->visible(false) // Oculto por seguridad: el conductor no debe ver precios de combustible
                     ->placeholder('S/ 0.00'),
             ])
             ->defaultSort('fecha_hora_salida', 'desc')
