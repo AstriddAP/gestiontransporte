@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flotify-v3';
+const CACHE_NAME = 'flotify-v4';
 
 // Solo se precachean los recursos estáticos de la PWA (nunca páginas con sesión/CSRF)
 const PRECACHE = [
@@ -21,7 +21,7 @@ self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys()
       .then(function (keys) {
-        // Borra cachés de versiones anteriores (flotify-v2, cache-v1, etc.)
+        // Borra cachés de versiones anteriores (flotify-v2, flotify-v3, etc.)
         return Promise.all(
           keys.filter(function (k) { return k !== CACHE_NAME; })
               .map(function (k) { return caches.delete(k); })
@@ -31,14 +31,28 @@ self.addEventListener('activate', function (event) {
   );
 });
 
-// Red primero: siempre se sirve lo más nuevo; la caché es solo respaldo sin conexión.
+// Red primero: siempre se sirve lo más nuevo; con respuesta de respaldo si falla la red
 self.addEventListener('fetch', function (event) {
   if (event.request.method !== 'GET') {
     return;
   }
   event.respondWith(
-    fetch(event.request).catch(function () {
-      return caches.match(event.request);
-    })
+    fetch(event.request)
+      .then(function (response) {
+        return response;
+      })
+      .catch(function () {
+        return caches.match(event.request).then(function (cachedResponse) {
+          if (cachedResponse) {
+            return cachedResponse;
+          }
+          // Salvavidas: Nunca devolver undefined para evitar ERR_FAILED
+          return new Response('Error de red o conexión inestable. Por favor, recarga la página.', {
+            status: 503,
+            statusText: 'Service Unavailable',
+            headers: new Headers({ 'Content-Type': 'text/plain; charset=utf-8' })
+          });
+        });
+      })
   );
 });
