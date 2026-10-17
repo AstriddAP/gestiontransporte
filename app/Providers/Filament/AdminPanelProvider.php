@@ -45,6 +45,11 @@ class AdminPanelProvider extends PanelProvider
                     ->label('Mi Perfil')
                     ->url(fn(): string => \App\Filament\Pages\Perfil::getUrl())
                     ->icon('heroicon-o-user-circle'),
+                'manual' => \Filament\Navigation\MenuItem::make()
+                    ->label('Manual de Usuario')
+                    ->url(fn(): string => \App\Filament\Pages\ManualUsuario::getUrl())
+                    ->icon('heroicon-o-book-open')
+                    ->visible(fn(): bool => (auth()->user()?->esGerencia() || auth()->user()?->esSistemas()) ?? false),
             ])
             ->renderHook(
                 \Filament\View\PanelsRenderHook::USER_MENU_BEFORE,
