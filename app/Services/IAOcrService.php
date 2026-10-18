@@ -17,7 +17,11 @@ class IAOcrService
 
         $fullPath = storage_path('app/public/' . $imagePath);
         if (!file_exists($fullPath)) {
-            Log::error('La imagen del ticket no existe en: ' . $fullPath);
+            $fullPath = storage_path('app/' . $imagePath);
+        }
+
+        if (!file_exists($fullPath)) {
+            Log::error('La imagen del ticket no existe en las rutas de almacenamiento: ' . $imagePath);
             return null;
         }
 

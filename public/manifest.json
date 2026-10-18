@@ -2,6 +2,7 @@
   "name": "Flotify",
   "short_name": "Flotify",
   "start_url": "/login",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
@@ -13,14 +14,14 @@
       "purpose": "any"
     },
     {
-      "src": "/images/flotify-192x192.webp",
-      "type": "image/webp",
+      "src": "/images/flotify-192x192.png",
+      "type": "image/png",
       "sizes": "192x192",
       "purpose": "maskable any"
     },
     {
-      "src": "/images/flotify-256x256.webp",
-      "type": "image/webp",
+      "src": "/images/flotify-256x256.png",
+      "type": "image/png",
       "sizes": "256x256",
       "purpose": "maskable any"
     },

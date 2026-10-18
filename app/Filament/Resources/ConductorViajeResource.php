@@ -54,6 +54,7 @@ class ConductorViajeResource extends Resource
                             ->default(fn() => auth()->user()?->conductor?->id),
 
                         Forms\Components\FileUpload::make('foto_ticket_path')
+                            ->disk('public')
                             ->label(fn(string $operation) => $operation === 'create' ? 'Tomar Fotos / Subir Tickets (Puedes seleccionar varias)' : 'Cambiar Foto de Ticket')
                             ->image()
                             ->imageResizeMode('contain')
@@ -78,8 +79,11 @@ class ConductorViajeResource extends Resource
             ->defaultPaginationPageOption(15)
             ->columns([
                 Tables\Columns\ImageColumn::make('foto_ticket_path')
+                    ->disk('public')
                     ->label('Foto')
-                    ->circular(),
+                    ->circular()
+                    ->url(fn($record) => filled($record->foto_ticket_path) ? route('viajes.ticket-foto', $record) : null)
+                    ->openUrlInNewTab(),
                 Tables\Columns\TextColumn::make('fecha_hora_salida')
                     ->label('Fecha del Ticket')
                     ->dateTime('d/m/Y H:i')

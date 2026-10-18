@@ -134,6 +134,7 @@ class ViajeResource extends Resource
                 Forms\Components\Group::make()->schema([
                     Forms\Components\Section::make('Foto del Ticket')->schema([
                         Forms\Components\FileUpload::make('foto_ticket_path')
+                            ->disk('public')
                             ->label('Foto del Ticket (Opcional)')
                             ->image()
                             ->imageResizeMode('contain')
@@ -276,6 +277,13 @@ class ViajeResource extends Resource
                     ->visible(fn() => auth()->user()?->esSistemas()),
             ])
             ->actions([
+                Tables\Actions\Action::make('ver_ticket')
+                    ->label('Ticket')
+                    ->icon('heroicon-o-document-magnifying-glass')
+                    ->color('info')
+                    ->url(fn(Viaje $record) => route('viajes.ticket-foto', $record))
+                    ->openUrlInNewTab()
+                    ->visible(fn(Viaje $record) => filled($record->foto_ticket_path)),
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\Action::make('eliminar_suave')
                     ->label('Eliminar')
