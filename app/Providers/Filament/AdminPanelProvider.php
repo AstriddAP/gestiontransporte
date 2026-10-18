@@ -57,7 +57,7 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 \Filament\View\PanelsRenderHook::HEAD_END,
-                fn () => request()->routeIs('filament.admin.auth.login') ? view('filament.pwa-meta') : ''
+                fn () => view('filament.pwa-meta')
             )
             ->renderHook(
                 \Filament\View\PanelsRenderHook::BODY_START,

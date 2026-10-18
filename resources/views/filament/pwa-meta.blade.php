@@ -10,6 +10,10 @@
     window.__pwaBip = null;
     window.addEventListener('beforeinstallprompt', function(e) {
         window.__pwaBip = e;
+        var pwaEl = document.getElementById("pwa-install-element");
+        if (pwaEl) {
+            pwaEl.externalPromptEvent = e;
+        }
     });
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function() {
