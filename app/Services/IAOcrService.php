@@ -31,6 +31,7 @@ class IAOcrService
         $mimeType = $optimized['mime_type'];
 
         $prompt = "Extrae la siguiente información de este ticket de balanza y devuelve ÚNICAMENTE un objeto JSON válido (sin formato Markdown, sin código, solo las llaves). Las claves del JSON deben ser exactamente:
+        - chofer (el nombre completo del chofer o conductor tal como figura en el ticket, por ejemplo en el campo 'CHOFER' o 'CONDUCTOR', o null si no se encuentra)
         - fecha_hora_ingreso (formato YYYY-MM-DD HH:MM:SS o null si no se encuentra)
         - peso_ingreso_kg (solo el número decimal o null si no se encuentra)
         - fecha_hora_salida (formato YYYY-MM-DD HH:MM:SS o null si no se encuentra)
@@ -150,4 +151,69 @@ class IAOcrService
             'mime_type' => $mimeType,
         ];
     }
+
+    /**
+     * Valida si el nombre del chofer extraído del ticket coincide con el conductor o usuario asignado.
+     */
+    public function validarCoincidenciaConductor(?string $choferTicket, $conductor, $user = null): bool
+    {
+        if (empty($choferTicket)) {
+            // Si el OCR no detectó ningún texto en el campo chofer, no bloquear indebidamente
+            return true;
+        }
+
+        $normTicket = $this->normalizarTexto($choferTicket);
+        $ticketTokens = array_filter(explode(' ', $normTicket), fn($t) => strlen($t) >= 3);
+
+        if (empty($ticketTokens)) {
+            return true;
+        }
+
+        $nombresConductor = '';
+        if ($conductor) {
+            $nombresConductor .= " {$conductor->nombres} {$conductor->apellidos} ";
+        }
+        if ($user) {
+            $nombresConductor .= " {$user->name} ";
+        }
+
+        $normTarget = $this->normalizarTexto($nombresConductor);
+        $targetTokens = array_filter(explode(' ', $normTarget), fn($t) => strlen($t) >= 3);
+
+        if (empty($targetTokens)) {
+            return true;
+        }
+
+        foreach ($ticketTokens as $tToken) {
+            foreach ($targetTokens as $cToken) {
+                // Coincidencia exacta de token (nombre o apellido)
+                if ($tToken === $cToken) {
+                    return true;
+                }
+                // Variantes fonéticas o de tipeo menores (ej. Yoandy vs Johandy)
+                if (strlen($tToken) >= 4 && strlen($cToken) >= 4) {
+                    if (levenshtein($tToken, $cToken) <= 1 || soundex($tToken) === soundex($cToken)) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Normaliza un texto removiendo tildes, signos y pasando a minúsculas.
+     */
+    public function normalizarTexto(string $str): string
+    {
+        $str = mb_strtolower($str, 'UTF-8');
+        $str = str_replace(
+            ['á', 'é', 'í', 'ó', 'ú', 'ü', 'ñ'],
+            ['a', 'e', 'i', 'o', 'u', 'u', 'n'],
+            $str
+        );
+        return preg_replace('/[^a-z0-9\s]/', ' ', $str);
+    }
 }
+

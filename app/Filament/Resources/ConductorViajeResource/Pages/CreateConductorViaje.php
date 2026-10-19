@@ -44,7 +44,9 @@ class CreateConductorViaje extends CreateRecord
 
     protected function handleRecordCreation(array $data): \Illuminate\Database\Eloquent\Model
     {
-        $conductorId = $data['conductor_id'] ?? auth()->user()?->conductor?->id;
+        $user = auth()->user();
+        $conductor = $user?->conductor;
+        $conductorId = $data['conductor_id'] ?? $conductor?->id;
 
         if (!$conductorId) {
             Notification::make()
@@ -74,23 +76,80 @@ class CreateConductorViaje extends CreateRecord
             $this->halt();
         }
 
+        $ocrService = app(\App\Services\IAOcrService::class);
         $primerViaje = null;
         $creados = 0;
+        $rechazados = [];
 
         foreach ($fotos as $foto) {
             if (empty($foto)) {
                 continue;
             }
 
-            $viaje = static::getModel()::create([
+            // Extraer datos del ticket vía IA
+            $ocrData = $ocrService->extractDataFromTicket($foto);
+
+            // Validar si el ticket pertenece al conductor
+            if ($ocrData && !empty($ocrData['chofer'])) {
+                if (!$ocrService->validarCoincidenciaConductor($ocrData['chofer'], $conductor, $user)) {
+                    $rechazados[] = $ocrData['chofer'];
+
+                    // Eliminar el archivo físico que no pertenece al usuario
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($foto);
+                    continue;
+                }
+            }
+
+            $datosViaje = [
                 'conductor_id' => $conductorId,
                 'foto_ticket_path' => $foto,
-            ]);
+            ];
 
+            if ($ocrData) {
+                $bruto = $ocrData['peso_salida_kg'] ?? null;
+                $tara = $ocrData['peso_ingreso_kg'] ?? null;
+                $neto = 0;
+
+                if (is_numeric($bruto) && is_numeric($tara)) {
+                    $neto = abs(floatval($bruto) - floatval($tara));
+                }
+
+                $datosViaje['fecha_hora_ingreso'] = $ocrData['fecha_hora_ingreso'] ?? null;
+                $datosViaje['peso_ingreso_kg'] = $tara;
+                $datosViaje['fecha_hora_salida'] = $ocrData['fecha_hora_salida'] ?? null;
+                $datosViaje['peso_salida_kg'] = $bruto;
+                $datosViaje['peso_neto_kg'] = $neto > 0 ? $neto : null;
+                $datosViaje['campo_destino'] = $ocrData['observacion'] ?? null;
+            }
+
+            $viaje = static::getModel()::create($datosViaje);
             $creados++;
 
             if (!$primerViaje) {
                 $primerViaje = $viaje;
+            }
+        }
+
+        // Si hubo tickets rechazados por no coincidir el nombre
+        if (!empty($rechazados)) {
+            $nombresRechazados = implode(', ', array_unique($rechazados));
+
+            if ($creados === 0) {
+                Notification::make()
+                    ->title('Este ticket no es tuyo, no es procesado')
+                    ->body("El ticket indica como chofer a: **{$nombresRechazados}**. No corresponde a tu usuario ({$user?->getNombreMostrarAttribute()}).")
+                    ->danger()
+                    ->persistent()
+                    ->send();
+
+                $this->halt();
+            } else {
+                Notification::make()
+                    ->title('Atención: Algunos tickets no fueron procesados')
+                    ->body("Se registraron {$creados} viaje(s), pero se descartaron tickets pertenecientes a: **{$nombresRechazados}** porque no corresponden a tu usuario.")
+                    ->warning()
+                    ->duration(12000)
+                    ->send();
             }
         }
 
@@ -106,8 +165,8 @@ class CreateConductorViaje extends CreateRecord
             : '¡Viaje registrado con éxito!';
 
         $cuerpo = $this->totalViajesCreados > 1
-            ? 'Los tickets fueron guardados y están siendo procesados.'
-            : 'El ticket fue guardado y está siendo procesado.';
+            ? 'Los tickets válidos fueron procesados y guardados.'
+            : 'El ticket fue procesado y guardado con éxito.';
 
         return Notification::make()
             ->title($titulo)

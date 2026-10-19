@@ -30,9 +30,29 @@ class ProcessTicketOcr implements ShouldQueue
             return;
         }
 
+        // Si ya fue procesado y tiene datos calculados (ej. procesado de inmediato al registrarse), evitar doble llamada
+        if (!empty($this->viaje->fecha_hora_salida) && !empty($this->viaje->peso_neto_kg)) {
+            return;
+        }
+
         $data = $ocrService->extractDataFromTicket($this->viaje->foto_ticket_path);
 
         if ($data) {
+            $conductor = $this->viaje->conductor;
+            $user = $conductor?->user;
+
+            // Validar si el ticket pertenece al conductor asignado
+            if (!empty($data['chofer']) && !$ocrService->validarCoincidenciaConductor($data['chofer'], $conductor, $user)) {
+                $nombreChofer = $data['chofer'];
+                \Illuminate\Support\Facades\Log::warning("ProcessTicketOcr: Este ticket no es tuyo, no es procesado. Conductor del viaje ID {$this->viaje->id}: {$conductor?->nombres_apellidos}, Chofer en ticket: {$nombreChofer}");
+
+                $this->viaje->update([
+                    'campo_destino' => "⚠️ Ticket de {$nombreChofer} (No es tuyo - No procesado)",
+                ]);
+
+                return;
+            }
+
             $bruto = $data['peso_salida_kg'] ?? $this->viaje->peso_salida_kg;
             $tara = $data['peso_ingreso_kg'] ?? $this->viaje->peso_ingreso_kg;
             $neto = 0;

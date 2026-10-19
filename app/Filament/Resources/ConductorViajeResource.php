@@ -93,6 +93,8 @@ class ConductorViajeResource extends Resource
                     ->placeholder('Procesando OCR...'),
                 Tables\Columns\TextColumn::make('campo_destino')
                     ->label('Destino')
+                    ->badge(fn($state) => str_contains((string)$state, 'No es tuyo') || str_contains((string)$state, 'No procesado'))
+                    ->color(fn($state) => (str_contains((string)$state, 'No es tuyo') || str_contains((string)$state, 'No procesado')) ? 'danger' : null)
                     ->placeholder('En espera de IA'),
                 Tables\Columns\TextColumn::make('peso_neto_kg')
                     ->label('Peso Neto (kg)')

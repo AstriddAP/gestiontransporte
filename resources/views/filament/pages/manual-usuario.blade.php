@@ -1,49 +1,43 @@
 <x-filament-panels::page>
-    <div id="pdf-viewer-root" class="w-full flex flex-col items-center" style="width: 100%; min-height: 80vh;">
-        <!-- Indicador de Carga -->
-        <div id="pdf-loading" class="w-full flex flex-col items-center justify-center py-16 gap-3 text-center">
-            <svg class="animate-spin" style="width: 36px; height: 36px; color: #06b6d4;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle style="opacity: 0.25;" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path style="opacity: 0.75;" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-            </svg>
-            <p style="font-size: 15px; font-weight: 500; color: #9ca3af;">
-                Cargando páginas del manual de usuario...
-            </p>
-        </div>
+    <div 
+        x-data="{
+            loading: true,
+            error: false,
+            init() {
+                this.renderPdf();
+            },
+            async renderPdf() {
+                if (window.__pdfRenderingLock) return;
+                window.__pdfRenderingLock = true;
 
-        <!-- Contenedor donde se insertan todas las páginas del PDF -->
-        <div id="pdf-pages-container" style="width: 100%; max-width: 900px; display: flex; flex-direction: column; align-items: center; gap: 20px;">
-        </div>
-    </div>
-
-    <script src="{{ asset('js/pdf.min.js') }}"></script>
-    <script>
-        (function () {
-            function loadPdfDocument() {
-                if (typeof pdfjsLib === 'undefined') {
-                    setTimeout(loadPdfDocument, 80);
+                const container = document.getElementById('pdf-pages-container');
+                if (!container) {
+                    window.__pdfRenderingLock = false;
                     return;
                 }
 
-                const container = document.getElementById('pdf-pages-container');
-                const loading = document.getElementById('pdf-loading');
-                if (!container || container.dataset.rendered === 'true') return;
+                // Limpiar cualquier página previa para evitar duplicados
+                container.innerHTML = '';
+
+                // Esperar a que la librería PDF.js esté disponible
+                while (typeof pdfjsLib === 'undefined') {
+                    await new Promise(r => setTimeout(r, 60));
+                }
 
                 pdfjsLib.GlobalWorkerOptions.workerSrc = '{{ asset('js/pdf.worker.min.js') }}';
                 const pdfUrl = '{{ asset('manuales/Manual_de_Usuario_Flotify.pdf') }}';
 
-                pdfjsLib.getDocument(pdfUrl).promise.then(async function (pdf) {
-                    container.dataset.rendered = 'true';
-                    if (loading) loading.style.display = 'none';
+                try {
+                    const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
+                    this.loading = false;
 
                     const totalPages = pdf.numPages;
 
                     for (let pageNumber = 1; pageNumber <= totalPages; pageNumber++) {
                         const page = await pdf.getPage(pageNumber);
 
-                        // Tarjeta para la hoja
                         const pageCard = document.createElement('div');
-                        pageCard.style.cssText = 'width: 100%; max-width: 900px; background: #ffffff; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 6px; box-sizing: border-box;';
+                        pageCard.style.cssText = 'width: 100%; max-width: 900px; background: #ffffff; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 6px; box-sizing: border-box; margin-bottom: 20px;';
 
                         const canvas = document.createElement('canvas');
                         canvas.style.cssText = 'width: 100%; height: auto; display: block; border-radius: 8px;';
@@ -56,7 +50,6 @@
 
                         container.appendChild(pageCard);
 
-                        // Cálculo responsivo para móvil y escritorio
                         const containerWidth = container.clientWidth || window.innerWidth;
                         const availableWidth = Math.min(containerWidth - 16, 880);
                         const unscaledViewport = page.getViewport({ scale: 1.0 });
@@ -77,26 +70,40 @@
                             viewport: viewport
                         }).promise;
                     }
-                }).catch(function (error) {
-                    console.error('Error al renderizar el manual:', error);
-                    if (loading) {
-                        loading.innerHTML = '<p style="color: #ef4444; font-weight: 600; font-size: 14px;">No se pudo mostrar el manual directamente. Revisa la consola o vuelve a intentar.</p>';
-                    }
-                });
+                } catch (e) {
+                    console.error('Error renderizando PDF:', e);
+                    this.error = true;
+                    this.loading = false;
+                } finally {
+                    window.__pdfRenderingLock = false;
+                }
             }
+        }"
+        class="w-full flex flex-col items-center" 
+        style="width: 100%; min-height: 80vh;"
+    >
+        <!-- Indicador de Carga -->
+        <div x-show="loading" class="w-full flex flex-col items-center justify-center py-16 gap-3 text-center">
+            <svg class="animate-spin" style="width: 36px; height: 36px; color: #06b6d4;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle style="opacity: 0.25;" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path style="opacity: 0.75;" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+            </svg>
+            <p style="font-size: 15px; font-weight: 500; color: #9ca3af;">
+                Cargando páginas del manual de usuario...
+            </p>
+        </div>
 
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', loadPdfDocument);
-            } else {
-                loadPdfDocument();
-            }
+        <!-- Mensaje de Error si ocurre -->
+        <div x-show="error" class="w-full text-center py-8" style="display: none;">
+            <p style="color: #ef4444; font-weight: 600; font-size: 14px;">
+                No se pudo mostrar el manual. Por favor recarga la página.
+            </p>
+        </div>
 
-            // Para navegación SPA de Livewire/Filament
-            document.addEventListener('livewire:navigated', function () {
-                const container = document.getElementById('pdf-pages-container');
-                if (container) container.dataset.rendered = 'false';
-                loadPdfDocument();
-            });
-        })();
-    </script>
+        <!-- Contenedor donde se insertan todas las páginas del PDF -->
+        <div id="pdf-pages-container" style="width: 100%; max-width: 900px; display: flex; flex-direction: column; align-items: center;">
+        </div>
+    </div>
+
+    <script src="{{ asset('js/pdf.min.js') }}"></script>
 </x-filament-panels::page>
