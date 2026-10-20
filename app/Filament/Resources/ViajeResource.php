@@ -139,17 +139,22 @@ class ViajeResource extends Resource
                     Forms\Components\Section::make('Foto del Ticket')->schema([
                         Forms\Components\FileUpload::make('foto_ticket_path')
                             ->disk('public')
-                            ->label('Foto del Ticket (Opcional)')
+                            ->label(fn(string $operation) => $operation === 'create' ? 'Fotos de Tickets (Puedes seleccionar varias)' : 'Cambiar Foto de Ticket')
                             ->image()
                             ->imageResizeMode('contain')
                             ->imageResizeTargetWidth('1600')
                             ->imageResizeUpscale(false)
+                            ->multiple(fn(string $operation) => $operation === 'create')
+                            ->reorderable()
                             ->directory('tickets-balanza')
+                            ->maxSize(25600)
+                            ->maxFiles(30)
+                            ->uploadingMessage('Subiendo tickets... Por favor espera.')
                             ->imagePreviewHeight('280')
                             ->openable()
                             ->downloadable()
                             ->nullable()
-                            ->helperText('Si no dispones del ticket físico, puedes dejar este campo vacío e ingresar los datos manualmente.'),
+                            ->helperText('Puedes seleccionar varias imágenes a la vez. Cada ticket procesará automáticamente sus fechas, pesos y destino con IA.'),
                     ]),
                 ])->columnSpan(['lg' => 1]),
             ])->columns(3);

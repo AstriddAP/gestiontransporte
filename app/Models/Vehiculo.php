@@ -39,7 +39,10 @@ class Vehiculo extends Model
 
     public function conductor(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
-        return $this->hasOne(Conductor::class);
+        return $this->hasOne(Conductor::class)
+            ->ofMany(['id' => 'max'], function (Builder $query) {
+                $query->where('estado', 'A');
+            });
     }
 
     public function conductores(): HasMany
