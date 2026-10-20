@@ -106,6 +106,8 @@ class ViajeResource extends Resource
                     Forms\Components\Section::make('Pesos y Fechas (Balanza)')->schema([
                         Forms\Components\DateTimePicker::make('fecha_hora_ingreso')
                             ->label('Fecha/Hora Ingreso')
+                            ->native(false)
+                            ->displayFormat('d/m/Y H:i')
                             ->seconds(false),
 
                         Forms\Components\TextInput::make('peso_ingreso_kg')
@@ -116,6 +118,8 @@ class ViajeResource extends Resource
 
                         Forms\Components\DateTimePicker::make('fecha_hora_salida')
                             ->label('Fecha/Hora Salida')
+                            ->native(false)
+                            ->displayFormat('d/m/Y H:i')
                             ->seconds(false),
 
                         Forms\Components\TextInput::make('peso_salida_kg')
@@ -187,8 +191,12 @@ class ViajeResource extends Resource
                 Tables\Columns\TextColumn::make('campo_destino')
                     ->label('Destino')
                     ->searchable(),
+                Tables\Columns\TextColumn::make('fecha_hora_ingreso')
+                    ->label('Hora Entrada')
+                    ->dateTime('d/m/Y H:i')
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('fecha_hora_salida')
-                    ->label('Fecha Salida')
+                    ->label('Hora Salida')
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('peso_neto_kg')
@@ -210,20 +218,27 @@ class ViajeResource extends Resource
                     ->form([
                         Forms\Components\DatePicker::make('fecha_desde')
                             ->label('Desde')
+                            ->native(false)
+                            ->displayFormat('d/m/Y')
                             ->placeholder('dd/mm/aaaa'),
                         Forms\Components\DatePicker::make('fecha_hasta')
                             ->label('Hasta')
+                            ->native(false)
+                            ->displayFormat('d/m/Y')
                             ->placeholder('dd/mm/aaaa'),
                     ])
                     ->columns(2)
                     ->query(function (Builder $query, array $data): Builder {
+                        $fechaDesde = !empty($data['fecha_desde']) ? \Illuminate\Support\Carbon::parse($data['fecha_desde'])->toDateString() : null;
+                        $fechaHasta = !empty($data['fecha_hasta']) ? \Illuminate\Support\Carbon::parse($data['fecha_hasta'])->toDateString() : null;
+
                         return $query
                             ->when(
-                                $data['fecha_desde'],
+                                $fechaDesde,
                                 fn(Builder $query, $date): Builder => $query->whereDate('fecha_hora_salida', '>=', $date),
                             )
                             ->when(
-                                $data['fecha_hasta'],
+                                $fechaHasta,
                                 fn(Builder $query, $date): Builder => $query->whereDate('fecha_hora_salida', '<=', $date),
                             );
                     }),

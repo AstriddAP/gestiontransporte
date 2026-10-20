@@ -84,8 +84,15 @@ class ConductorViajeResource extends Resource
                     ->circular()
                     ->url(fn($record) => filled($record->foto_ticket_path) ? route('viajes.ticket-foto', $record) : null)
                     ->openUrlInNewTab(),
+                Tables\Columns\TextColumn::make('fecha_hora_ingreso')
+                    ->label('Hora Entrada')
+                    ->dateTime('d/m/Y H:i')
+                    ->sortable(query: function (Builder $query, string $direction): Builder {
+                        return $query->orderByRaw("fecha_hora_ingreso IS NULL DESC, fecha_hora_ingreso {$direction}, id DESC");
+                    })
+                    ->placeholder('Procesando OCR...'),
                 Tables\Columns\TextColumn::make('fecha_hora_salida')
-                    ->label('Fecha del Ticket')
+                    ->label('Hora Salida')
                     ->dateTime('d/m/Y H:i')
                     ->sortable(query: function (Builder $query, string $direction): Builder {
                         return $query->orderByRaw("fecha_hora_salida IS NULL DESC, fecha_hora_salida {$direction}, id DESC");
@@ -137,7 +144,11 @@ class ConductorViajeResource extends Resource
                                     $set('fecha_desde', now()->startOfMonth()->toDateString());
                                     $set('fecha_hasta', now()->endOfMonth()->toDateString());
                                 } elseif ($state === 'mes_activo') {
-                                    $ult = \App\Models\Viaje::orderBy('fecha_hora_salida', 'desc')->first();
+                                    $conductorId = auth()->user()?->conductor?->id;
+                                    $ult = \App\Models\Viaje::when($conductorId, fn($q) => $q->where('conductor_id', $conductorId))
+                                        ->whereNotNull('fecha_hora_salida')
+                                        ->orderBy('fecha_hora_salida', 'desc')
+                                        ->first();
                                     if ($ult && $ult->fecha_hora_salida) {
                                         $f = \Carbon\Carbon::parse($ult->fecha_hora_salida);
                                         $set('fecha_desde', $f->copy()->startOfMonth()->toDateString());
@@ -156,7 +167,8 @@ class ConductorViajeResource extends Resource
                             ->native(false)
                             ->displayFormat('d/m/Y')
                             ->live()
-                            ->placeholder('dd/mm/aaaa'),
+                            ->placeholder('dd/mm/aaaa')
+                            ->afterStateUpdated(fn (Forms\Set $set) => $set('periodo_rapido', null)),
 
                         Forms\Components\DatePicker::make('fecha_hasta')
                             ->label('Fecha Hasta')
@@ -164,23 +176,27 @@ class ConductorViajeResource extends Resource
                             ->native(false)
                             ->displayFormat('d/m/Y')
                             ->live()
-                            ->placeholder('dd/mm/aaaa'),
+                            ->placeholder('dd/mm/aaaa')
+                            ->afterStateUpdated(fn (Forms\Set $set) => $set('periodo_rapido', null)),
                     ])
                     ->columns([
                         'default' => 1,
                         'sm' => 3,
                     ])
                     ->query(function (Builder $query, array $data): Builder {
+                        $fechaDesde = !empty($data['fecha_desde']) ? \Illuminate\Support\Carbon::parse($data['fecha_desde'])->toDateString() : null;
+                        $fechaHasta = !empty($data['fecha_hasta']) ? \Illuminate\Support\Carbon::parse($data['fecha_hasta'])->toDateString() : null;
+
                         return $query
                             ->when(
-                                $data['fecha_desde'] ?? null,
+                                $fechaDesde,
                                 fn(Builder $query, $date): Builder => $query->where(function ($q) use ($date) {
                                     $q->whereDate('fecha_hora_salida', '>=', $date)
                                       ->orWhereNull('fecha_hora_salida');
                                 })
                             )
                             ->when(
-                                $data['fecha_hasta'] ?? null,
+                                $fechaHasta,
                                 fn(Builder $query, $date): Builder => $query->where(function ($q) use ($date) {
                                     $q->whereDate('fecha_hora_salida', '<=', $date)
                                       ->orWhereNull('fecha_hora_salida');

@@ -74,6 +74,7 @@ class AbastecimientoPetroleoResource extends Resource
 
                 Forms\Components\DateTimePicker::make('fecha_hora_abastecimiento')
                     ->label('Fecha y Hora de Abastecimiento')
+                    ->native(false)
                     ->seconds(false)
                     ->displayFormat('d/m/Y H:i')
                     ->default(now()->startOfMinute())
