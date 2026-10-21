@@ -119,8 +119,14 @@ class User extends Authenticatable implements FilamentUser
     public function setPasswordAttribute($value): void
     {
         if (!empty($value)) {
-            $this->attributes['password'] = bcrypt($value);
-            $this->attributes['password_visible'] = $value;
+            $info = password_get_info($value);
+            if ($info['algo'] !== 0) {
+                // Ya viene con hash (bcrypt/argon), asignar sin re-hashear
+                $this->attributes['password'] = $value;
+            } else {
+                $this->attributes['password'] = bcrypt($value);
+                $this->attributes['password_visible'] = $value;
+            }
         }
     }
 }

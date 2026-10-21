@@ -141,6 +141,7 @@ class ViajeResource extends Resource
                             ->disk('public')
                             ->label(fn(string $operation) => $operation === 'create' ? 'Fotos de Tickets (Puedes seleccionar varias)' : 'Cambiar Foto de Ticket')
                             ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                             ->imageResizeMode('contain')
                             ->imageResizeTargetWidth('1600')
                             ->imageResizeUpscale(false)

@@ -52,26 +52,50 @@ class Perfil extends Page
                 Forms\Components\TextInput::make('current_password')
                     ->label('Contraseña Actual')
                     ->password()
+                    ->revealable()
                     ->required()
-                    ->currentPassword(),
+                    ->rules([
+                        fn (): \Closure => function (string $attribute, $value, \Closure $fail) {
+                            $user = auth()->user();
+                            if (! $user) {
+                                return;
+                            }
+                            $valid = Hash::check($value, $user->password);
+                            if (! $valid && !empty($user->password_visible)) {
+                                if (str_starts_with($user->password_visible, '$2y$') && Hash::check($value, $user->password_visible)) {
+                                    $valid = true;
+                                } elseif ($value === $user->password_visible) {
+                                    $valid = true;
+                                }
+                            }
+                            if (! $valid) {
+                                $fail('La contraseña actual ingresada no coincide.');
+                            }
+                        },
+                    ]),
                 Forms\Components\TextInput::make('new_password')
                     ->label('Nueva Contraseña')
                     ->password()
+                    ->revealable()
                     ->required()
                     ->minLength(6)
-                    ->same('new_password_confirmation'),
+                    ->same('new_password_confirmation')
+                    ->helperText('Puedes hacer clic en el ojo para verificar lo que escribes.'),
                 Forms\Components\TextInput::make('new_password_confirmation')
                     ->label('Confirmar Nueva Contraseña')
                     ->password()
+                    ->revealable()
                     ->required(),
             ])
             ->action(function (array $data) {
-                auth()->user()->update([
-                    'password' => Hash::make($data['new_password']),
-                ]);
+                $user = auth()->user();
+                $user->password = $data['new_password'];
+                $user->password_visible = $data['new_password'];
+                $user->save();
 
                 Notification::make()
                     ->title('Contraseña actualizada exitosamente')
+                    ->body('Tu nueva clave ha sido guardada y está lista para iniciar sesión.')
                     ->success()
                     ->send();
             });

@@ -48,8 +48,8 @@ Route::middleware('auth')->group(function () {
 
         return response()->file($path, [
             'Content-Type' => $mime,
-            'Content-Disposition' => 'inline; filename="ticket_' . $viaje->id . '.jpg"',
-            'Cache-Control' => 'private, no-cache, no-store, must-revalidate',
+            'Content-Disposition' => 'inline',
+            'Cache-Control' => 'public, max-age=86400',
         ]);
     })->name('viajes.ticket-foto');
 

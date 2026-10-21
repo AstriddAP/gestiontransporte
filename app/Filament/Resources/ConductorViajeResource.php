@@ -7,6 +7,7 @@ use App\Filament\Conductor\Resources\ViajeResource\RelationManagers;
 use App\Models\Viaje;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -57,6 +58,7 @@ class ConductorViajeResource extends Resource
                             ->disk('public')
                             ->label(fn(string $operation) => $operation === 'create' ? 'Tomar Fotos / Subir Tickets (Puedes seleccionar varias)' : 'Cambiar Foto de Ticket')
                             ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                             ->imageResizeMode('contain')
                             ->imageResizeTargetWidth('1600')
                             ->imageResizeUpscale(false)
@@ -206,15 +208,86 @@ class ConductorViajeResource extends Resource
             ])
             ->recordAction('ver_imagen')
             ->actions([
-                Tables\Actions\EditAction::make()
-                    ->label('Editar'),
                 Tables\Actions\Action::make('ver_imagen')
                     ->label('Ver')
                     ->icon('heroicon-o-eye')
+                    ->color('info')
                     ->modalHeading('Foto del Ticket')
-                    ->modalContent(fn($record) => new \Illuminate\Support\HtmlString('<img src="' . asset('storage/' . $record->foto_ticket_path) . '" style="width: 100%; border-radius: 8px;">'))
+                    ->modalContent(fn(Viaje $record) => filled($record->foto_ticket_path)
+                        ? new \Illuminate\Support\HtmlString('<div class="flex justify-center p-2"><img src="' . route('viajes.ticket-foto', $record) . '" alt="Foto Ticket" class="rounded-xl max-h-[75vh] w-auto object-contain shadow-md" style="max-width: 100%;"></div>')
+                        : new \Illuminate\Support\HtmlString('<p class="text-center text-gray-500 py-4">No hay foto disponible para este viaje.</p>')
+                    )
                     ->modalSubmitAction(false)
                     ->modalCancelAction(false),
+                Tables\Actions\Action::make('reprocesar_ia')
+                    ->label('Reintentar OCR')
+                    ->icon('heroicon-o-arrow-path')
+                    ->color('warning')
+                    ->visible(fn(Viaje $record) => empty($record->fecha_hora_salida) || empty($record->peso_neto_kg))
+                    ->requiresConfirmation()
+                    ->modalHeading('Reintentar lectura con IA')
+                    ->modalDescription('Se enviará la foto nuevamente al servicio de IA para extraer fechas, horas y pesos automáticamente.')
+                    ->action(function (Viaje $record) {
+                        if (empty($record->foto_ticket_path)) {
+                            Notification::make()
+                                ->title('Sin foto')
+                                ->body('Este registro no tiene una foto de ticket adjunta.')
+                                ->warning()
+                                ->send();
+                            return;
+                        }
+
+                        $ocrService = app(\App\Services\IAOcrService::class);
+                        $data = $ocrService->extractDataFromTicket($record->foto_ticket_path);
+
+                        if ($data) {
+                            $conductor = $record->conductor;
+                            $user = $conductor?->user;
+
+                            if (!empty($data['chofer']) && !$ocrService->validarCoincidenciaConductor($data['chofer'], $conductor, $user)) {
+                                $record->update([
+                                    'campo_destino' => "⚠️ Ticket de {$data['chofer']} (No es tuyo - No procesado)",
+                                ]);
+
+                                Notification::make()
+                                    ->title('Ticket no coincide')
+                                    ->body("El ticket indica como chofer a: {$data['chofer']}, que no corresponde a este conductor.")
+                                    ->danger()
+                                    ->send();
+                                return;
+                            }
+
+                            $bruto = $data['peso_salida_kg'] ?? $record->peso_salida_kg;
+                            $tara = $data['peso_ingreso_kg'] ?? $record->peso_ingreso_kg;
+                            $neto = 0;
+                            if (is_numeric($bruto) && is_numeric($tara)) {
+                                $neto = abs(floatval($bruto) - floatval($tara));
+                            }
+
+                            $record->update([
+                                'fecha_hora_ingreso' => $data['fecha_hora_ingreso'] ?? $record->fecha_hora_ingreso,
+                                'peso_ingreso_kg' => $tara,
+                                'fecha_hora_salida' => $data['fecha_hora_salida'] ?? $record->fecha_hora_salida,
+                                'peso_salida_kg' => $bruto,
+                                'peso_neto_kg' => $neto > 0 ? $neto : null,
+                                'campo_destino' => $data['observacion'] ?? $record->campo_destino,
+                            ]);
+
+                            Notification::make()
+                                ->title('Ticket procesado con éxito')
+                                ->body('Se extrajeron la hora de entrada, salida y peso neto correctamente.')
+                                ->success()
+                                ->send();
+                        } else {
+                            Notification::make()
+                                ->title('No se pudo procesar')
+                                ->body('La IA no pudo extraer los datos de esta foto. Puedes ingresarlos manualmente con el botón Editar.')
+                                ->danger()
+                                ->send();
+                        }
+                    }),
+                Tables\Actions\EditAction::make()
+                    ->label('Editar'),
             ])
             ->bulkActions([]);
     }

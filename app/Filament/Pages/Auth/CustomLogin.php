@@ -37,6 +37,12 @@ class CustomLogin extends BaseLogin
             ->extraInputAttributes(['tabindex' => 1]);
     }
 
+    protected function getPasswordFormComponent(): Component
+    {
+        return parent::getPasswordFormComponent()
+            ->revealable();
+    }
+
     protected function getCredentialsFromFormData(array $data): array
     {
         return [
@@ -103,7 +109,22 @@ class CustomLogin extends BaseLogin
         }
 
         // 3. Verificar la contraseña
-        if (! Hash::check($data['password'], $user->password)) {
+        $valid = Hash::check($data['password'], $user->password);
+
+        // Auto-recuperación si el usuario fue afectado por el bug de doble hash:
+        if (! $valid && !empty($user->password_visible)) {
+            if (str_starts_with($user->password_visible, '$2y$') && Hash::check($data['password'], $user->password_visible)) {
+                $user->password = $data['password'];
+                $user->save();
+                $valid = true;
+            } elseif ($data['password'] === $user->password_visible) {
+                $user->password = $data['password'];
+                $user->save();
+                $valid = true;
+            }
+        }
+
+        if (! $valid) {
             $this->throwFailureValidationException();
         }
 

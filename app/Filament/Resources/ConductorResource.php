@@ -168,15 +168,17 @@ class ConductorResource extends Resource
                             ->helperText('Con este identificador iniciará sesión en el sistema.'),
                         Forms\Components\TextInput::make('password')
                             ->label('Contraseña')
+                            ->password()
+                            ->revealable()
                             ->default(function (Conductor $record) {
-                                if ($record->user?->password_visible) {
+                                if ($record->user?->password_visible && !str_starts_with($record->user->password_visible, '$2y$')) {
                                     return $record->user->password_visible;
                                 }
                                 $primerNombre = explode(' ', trim($record->nombres))[0] ?? $record->dni;
                                 return strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $primerNombre));
                             })
                             ->required()
-                            ->helperText('Contraseña inicial para el conductor.'),
+                            ->helperText('Contraseña de acceso para el conductor (usa el ícono del ojo para verla).'),
                     ])
                     ->action(function (Conductor $record, array $data) {
                         $username = trim($data['username']);

@@ -25,6 +25,9 @@ class IAOcrService
             return null;
         }
 
+        // Si la imagen viene en formato HEIC/HEIF (iPhone/Samsung), convertirla a JPEG
+        $this->ensureJpegFormat($fullPath);
+
         // Optimizar y redimensionar imagen a un máximo de 1600px en backend
         $optimized = $this->getOptimizedBase64($fullPath);
         $base64Image = $optimized['base64'];
@@ -148,8 +151,45 @@ class IAOcrService
 
         return [
             'base64' => base64_encode($fileData),
-            'mime_type' => $mimeType,
+            'mime_type' => $mimeType === 'image/jpg' ? 'image/jpeg' : $mimeType,
         ];
+    }
+
+    /**
+     * Si la imagen está en formato HEIC o HEIF, la convierte automáticamente a JPEG estándar
+     * para que pueda ser leída por OpenAI y visualizada en navegadores.
+     */
+    protected function ensureJpegFormat(string $fullPath): void
+    {
+        $mime = @mime_content_type($fullPath) ?: '';
+        if ($mime === 'image/heic' || $mime === 'image/heif') {
+            Log::info("Detectada imagen HEIC/HEIF en {$fullPath}, convirtiendo a JPEG...");
+            $tempJpg = $fullPath . '_converted.jpg';
+
+            // 1. Intentar con heic-cli
+            @exec("npx -y heic-cli -i \"{$fullPath}\" -o \"{$tempJpg}\"", $out, $code);
+            if ($code === 0 && file_exists($tempJpg) && filesize($tempJpg) > 0) {
+                @rename($tempJpg, $fullPath);
+                Log::info("Conversión HEIC a JPEG exitosa con heic-cli: {$fullPath}");
+                return;
+            }
+
+            // 2. Intentar con ImageMagick (magick)
+            @exec("magick \"{$fullPath}\" \"{$tempJpg}\"", $out2, $code2);
+            if ($code2 === 0 && file_exists($tempJpg) && filesize($tempJpg) > 0) {
+                @rename($tempJpg, $fullPath);
+                Log::info("Conversión HEIC a JPEG exitosa con ImageMagick: {$fullPath}");
+                return;
+            }
+
+            // 3. Intentar con heif-convert (Linux)
+            @exec("heif-convert \"{$fullPath}\" \"{$tempJpg}\"", $out3, $code3);
+            if ($code3 === 0 && file_exists($tempJpg) && filesize($tempJpg) > 0) {
+                @rename($tempJpg, $fullPath);
+                Log::info("Conversión HEIC a JPEG exitosa con heif-convert: {$fullPath}");
+                return;
+            }
+        }
     }
 
     /**

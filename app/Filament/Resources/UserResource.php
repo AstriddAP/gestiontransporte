@@ -9,6 +9,7 @@ use App\Models\Rol;
 use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -70,8 +71,12 @@ class UserResource extends Resource
                         Forms\Components\TextInput::make('password')
                             ->label('Contraseña')
                             ->password()
+                            ->revealable()
                             ->dehydrated(fn($state) => filled($state))
-                            ->required(fn(string $context): bool => $context === 'create'),
+                            ->required(fn(string $context): bool => $context === 'create')
+                            ->helperText(fn(string $context): string => $context === 'create'
+                                ? 'Define la contraseña del usuario.'
+                                : 'Dejar en blanco si no deseas cambiarla.'),
                         Forms\Components\Select::make('estado')
                             ->label('Estado')
                             ->options([
@@ -110,7 +115,16 @@ class UserResource extends Resource
                     ->label('Clave Visible (Admin)')
                     ->copyable()
                     ->badge()
-                    ->color('warning'),
+                    ->color(fn (?string $state): string => ($state && str_starts_with($state, '$2y$')) ? 'danger' : 'warning')
+                    ->formatStateUsing(function (?string $state) {
+                        if (! $state) {
+                            return '-';
+                        }
+                        if (str_starts_with($state, '$2y$')) {
+                            return 'Hasheada (Requiere cambio)';
+                        }
+                        return $state;
+                    }),
                 Tables\Columns\TextColumn::make('estado')
                     ->label('Estado')
                     ->formatStateUsing(fn(string $state): string => match ($state) {
@@ -124,6 +138,32 @@ class UserResource extends Resource
                     ]),
             ])
             ->actions([
+                Tables\Actions\Action::make('cambiar_clave')
+                    ->label('Cambiar Clave')
+                    ->icon('heroicon-o-key')
+                    ->color('warning')
+                    ->modalHeading(fn (User $record) => "Cambiar Contraseña: {$record->name}")
+                    ->modalSubmitActionLabel('Guardar Nueva Clave')
+                    ->form([
+                        Forms\Components\TextInput::make('nueva_clave')
+                            ->label('Nueva Contraseña')
+                            ->password()
+                            ->revealable()
+                            ->required()
+                            ->minLength(6)
+                            ->helperText('Se actualizará la contraseña del usuario y quedará visible para el administrador.'),
+                    ])
+                    ->action(function (User $record, array $data) {
+                        $record->password = $data['nueva_clave'];
+                        $record->password_visible = $data['nueva_clave'];
+                        $record->save();
+
+                        Notification::make()
+                            ->title('Contraseña actualizada')
+                            ->body("La nueva clave para {$record->name} es: {$data['nueva_clave']}")
+                            ->success()
+                            ->send();
+                    }),
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\Action::make('eliminar_suave')
                     ->label('Eliminar')
