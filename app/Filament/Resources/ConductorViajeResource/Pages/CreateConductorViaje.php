@@ -80,10 +80,26 @@ class CreateConductorViaje extends CreateRecord
         $primerViaje = null;
         $creados = 0;
         $rechazados = [];
+        $duplicados = 0;
+        $hashesProcesados = [];
 
         foreach ($fotos as $foto) {
             if (empty($foto)) {
                 continue;
+            }
+
+            // 1. Control de duplicados por archivo físico exacto (hash de la imagen)
+            $rutaFisica = \Illuminate\Support\Facades\Storage::disk('public')->path($foto);
+            $fotoHash = file_exists($rutaFisica) ? md5_file($rutaFisica) : null;
+
+            if ($fotoHash) {
+                if (in_array($fotoHash, $hashesProcesados, true)) {
+                    // Foto repetida dentro del mismo lote que seleccionó el conductor
+                    $duplicados++;
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($foto);
+                    continue;
+                }
+                $hashesProcesados[] = $fotoHash;
             }
 
             // Extraer datos del ticket vía IA
@@ -95,6 +111,27 @@ class CreateConductorViaje extends CreateRecord
                     $rechazados[] = $ocrData['chofer'];
 
                     // Eliminar el archivo físico que no pertenece al usuario
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($foto);
+                    continue;
+                }
+            }
+
+            // 2. Control de duplicados por datos del ticket (si ya existe un viaje registrado con esa misma fecha/hora y peso)
+            if ($ocrData && (!empty($ocrData['fecha_hora_salida']) || !empty($ocrData['fecha_hora_ingreso']))) {
+                $viajeExistenteQuery = static::getModel()::where('conductor_id', $conductorId);
+
+                if (!empty($ocrData['fecha_hora_salida'])) {
+                    $viajeExistenteQuery->where('fecha_hora_salida', $ocrData['fecha_hora_salida']);
+                } elseif (!empty($ocrData['fecha_hora_ingreso'])) {
+                    $viajeExistenteQuery->where('fecha_hora_ingreso', $ocrData['fecha_hora_ingreso']);
+                }
+
+                if (!empty($ocrData['peso_salida_kg'])) {
+                    $viajeExistenteQuery->where('peso_salida_kg', $ocrData['peso_salida_kg']);
+                }
+
+                if ($viajeExistenteQuery->exists()) {
+                    $duplicados++;
                     \Illuminate\Support\Facades\Storage::disk('public')->delete($foto);
                     continue;
                 }
@@ -130,6 +167,16 @@ class CreateConductorViaje extends CreateRecord
             }
         }
 
+        // Si hubo tickets duplicados ya registrados
+        if ($duplicados > 0) {
+            Notification::make()
+                ->title('Tickets duplicados omitidos')
+                ->body("Se detectaron {$duplicados} ticket(s) que ya estaban registrados o repetidos en tu selección y se omitieron.")
+                ->info()
+                ->duration(8000)
+                ->send();
+        }
+
         // Si hubo tickets rechazados por no coincidir el nombre
         if (!empty($rechazados)) {
             $nombresRechazados = implode(', ', array_unique($rechazados));
@@ -151,6 +198,17 @@ class CreateConductorViaje extends CreateRecord
                     ->duration(12000)
                     ->send();
             }
+        }
+
+        if ($creados === 0 && $duplicados > 0) {
+            Notification::make()
+                ->title('No se registró ningún viaje nuevo')
+                ->body('Todos los tickets que intentaste subir ya se encontraban registrados anteriormente.')
+                ->warning()
+                ->duration(10000)
+                ->send();
+
+            $this->halt();
         }
 
         $this->totalViajesCreados = max(1, $creados);

@@ -65,7 +65,7 @@ class ConductorViajeResource extends Resource
                             ->imageResizeUpscale(false)
                             ->multiple(fn(string $operation) => $operation === 'create')
                             ->maxParallelUploads(1)
-                            ->reorderable()
+                            ->reorderable(false)
                             ->directory('tickets-balanza')
                             ->maxSize(25600)
                             ->maxFiles(20)
@@ -127,26 +127,26 @@ class ConductorViajeResource extends Resource
                             ->label('Período Rápido')
                             ->placeholder('Personalizado')
                             ->options([
-                                'esta_semana' => 'Semana Actual',
                                 'mes_actual' => 'Mes Actual',
+                                'esta_semana' => 'Semana Actual',
                                 'mes_activo' => 'Último Mes Operativo',
                                 'todo' => 'Histórico Completo',
                             ])
-                            ->default('esta_semana')
+                            ->default('mes_actual')
                             ->live()
                             ->afterStateHydrated(function ($state, Forms\Set $set, Forms\Get $get) {
                                 if (blank($get('fecha_desde')) && blank($get('fecha_hasta'))) {
-                                    $set('fecha_desde', now()->startOfWeek()->toDateString());
-                                    $set('fecha_hasta', now()->endOfWeek()->toDateString());
+                                    $set('fecha_desde', now()->startOfMonth()->toDateString());
+                                    $set('fecha_hasta', now()->endOfMonth()->toDateString());
                                 }
                             })
                             ->afterStateUpdated(function ($state, Forms\Set $set) {
-                                if ($state === 'esta_semana') {
-                                    $set('fecha_desde', now()->startOfWeek()->toDateString());
-                                    $set('fecha_hasta', now()->endOfWeek()->toDateString());
-                                } elseif ($state === 'mes_actual') {
+                                if ($state === 'mes_actual') {
                                     $set('fecha_desde', now()->startOfMonth()->toDateString());
                                     $set('fecha_hasta', now()->endOfMonth()->toDateString());
+                                } elseif ($state === 'esta_semana') {
+                                    $set('fecha_desde', now()->startOfWeek()->toDateString());
+                                    $set('fecha_hasta', now()->endOfWeek()->toDateString());
                                 } elseif ($state === 'mes_activo') {
                                     $conductorId = auth()->user()?->conductor?->id;
                                     $ult = \App\Models\Viaje::when($conductorId, fn($q) => $q->where('conductor_id', $conductorId))
@@ -167,7 +167,7 @@ class ConductorViajeResource extends Resource
 
                         Forms\Components\DatePicker::make('fecha_desde')
                             ->label('Fecha Desde')
-                            ->default(now()->startOfWeek()->toDateString())
+                            ->default(now()->startOfMonth()->toDateString())
                             ->native(false)
                             ->displayFormat('d/m/Y')
                             ->live()
@@ -176,7 +176,7 @@ class ConductorViajeResource extends Resource
 
                         Forms\Components\DatePicker::make('fecha_hasta')
                             ->label('Fecha Hasta')
-                            ->default(now()->endOfWeek()->toDateString())
+                            ->default(now()->endOfMonth()->toDateString())
                             ->native(false)
                             ->displayFormat('d/m/Y')
                             ->live()
