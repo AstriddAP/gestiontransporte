@@ -65,7 +65,7 @@ return [
 
     'temporary_file_upload' => [
         'disk' => null,        // Example: 'local', 's3'              | Default: 'default'
-        'rules' => null,       // Default: ['required', 'file', 'max:12288'] (12MB)
+        'rules' => ['required', 'file', 'max:25600'], // Hasta 25MB por foto (debe ser <= upload_max_filesize de PHP)
         'directory' => null,   // Example: 'tmp'                      | Default: 'livewire-tmp'
         'middleware' => null,  // Example: 'throttle:60,1'
         'preview_mimes' => [   // Supported file types for temporary pre-signed file URLs...
