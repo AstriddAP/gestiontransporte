@@ -88,6 +88,9 @@ class CreateConductorViaje extends CreateRecord
                 continue;
             }
 
+            // Comprimir en el servidor (respaldo si el celular no comprimió)
+            $ocrService->comprimirImagenAlmacenada($foto);
+
             // 1. Control de duplicados por archivo físico exacto (hash de la imagen)
             $rutaFisica = \Illuminate\Support\Facades\Storage::disk('public')->path($foto);
             $fotoHash = file_exists($rutaFisica) ? md5_file($rutaFisica) : null;

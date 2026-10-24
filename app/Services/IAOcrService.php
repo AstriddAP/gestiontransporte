@@ -156,6 +156,83 @@ class IAOcrService
     }
 
     /**
+     * Comprime en disco la foto ya guardada (lado mayor máx. 1600px, JPEG calidad 80).
+     * Respaldo para celulares que no logran comprimir en el navegador.
+     */
+    public function comprimirImagenAlmacenada(string $imagePath, int $maxLado = 1600, int $calidad = 80): void
+    {
+        $fullPath = storage_path('app/public/' . $imagePath);
+
+        if (!file_exists($fullPath) || !function_exists('imagecreatefromstring')) {
+            return;
+        }
+
+        try {
+            $this->ensureJpegFormat($fullPath);
+
+            $info = @getimagesize($fullPath);
+            if (!$info) {
+                return;
+            }
+
+            [$ancho, $alto] = $info;
+            $mime = $info['mime'] ?? '';
+            $pesoOriginal = filesize($fullPath);
+
+            // Si ya es pequeña (comprimida por el celular), no tocarla
+            if (max($ancho, $alto) <= $maxLado && $pesoOriginal <= 800 * 1024) {
+                return;
+            }
+
+            $src = @imagecreatefromstring(file_get_contents($fullPath));
+            if (!$src) {
+                return;
+            }
+
+            // Corregir rotación según EXIF (las fotos de celular suelen venir giradas)
+            if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
+                $exif = @exif_read_data($fullPath);
+                $rotacion = match ((int) ($exif['Orientation'] ?? 1)) {
+                    3 => 180,
+                    6 => -90,
+                    8 => 90,
+                    default => 0,
+                };
+                if ($rotacion !== 0) {
+                    $rotada = imagerotate($src, $rotacion, 0);
+                    if ($rotada) {
+                        imagedestroy($src);
+                        $src = $rotada;
+                    }
+                }
+            }
+
+            $ancho = imagesx($src);
+            $alto = imagesy($src);
+            $escala = min(1, $maxLado / max($ancho, $alto));
+            $nuevoAncho = (int) round($ancho * $escala);
+            $nuevoAlto = (int) round($alto * $escala);
+
+            $dst = imagecreatetruecolor($nuevoAncho, $nuevoAlto);
+            imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
+            imagecopyresampled($dst, $src, 0, 0, 0, 0, $nuevoAncho, $nuevoAlto, $ancho, $alto);
+
+            $temp = $fullPath . '.tmp';
+            if (imagejpeg($dst, $temp, $calidad) && filesize($temp) > 0 && filesize($temp) < $pesoOriginal) {
+                rename($temp, $fullPath);
+                Log::info("Foto comprimida en servidor: {$imagePath} (" . round($pesoOriginal / 1024) . ' KB -> ' . round(filesize($fullPath) / 1024) . ' KB)');
+            } else {
+                @unlink($temp);
+            }
+
+            imagedestroy($src);
+            imagedestroy($dst);
+        } catch (\Throwable $e) {
+            Log::warning("No se pudo comprimir la foto {$imagePath}: " . $e->getMessage());
+        }
+    }
+
+    /**
      * Si la imagen está en formato HEIC o HEIF, la convierte automáticamente a JPEG estándar
      * para que pueda ser leída por OpenAI y visualizada en navegadores.
      */
