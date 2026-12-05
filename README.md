@@ -76,3 +76,9 @@
 ## 📄 Confidencialidad
 
 Este software es de uso privado y exclusivo. Contiene lógica propietaria de liquidación de fletes y compensaciones operativas. Todos los derechos reservados.
+
+## 👥 Integrantes
+-Acevedo Pichen Astrid Nayeli 
+-Cuenca Blas Máximo Jhunior
+-Layza Ramirez Axl Mauricio
+-Siccha Castro Eli Efrain
