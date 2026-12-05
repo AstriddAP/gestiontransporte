@@ -63,7 +63,7 @@
 
 ---
 
-## 👥 Perfiles y Niveles de Acceso
+## 👥 Perfiles y Niveles de Acceso 
 
 | Perfil        | Tipo de Usuario          | Alcance en el Sistema                                                                                      |
 | :------------ | :----------------------- | :--------------------------------------------------------------------------------------------------------- |
